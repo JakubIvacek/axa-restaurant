@@ -435,7 +435,8 @@
       tab.setAttribute('aria-selected', 'true');
     });
   });
-  document.querySelector('.tab.today').scrollIntoView({inline:'center',block:'nearest'});
+  // Center today's tab inside the tab strip without scrolling the page.
+  (() => { const strip = document.querySelector('.tabs'), today = document.querySelector('.tab.today'); strip.scrollLeft = today.offsetLeft - (strip.clientWidth - today.offsetWidth) / 2; })();
   document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => document.getElementById('nav').classList.remove('open')));
 </script>
 </body>
