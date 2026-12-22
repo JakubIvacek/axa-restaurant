@@ -206,6 +206,16 @@ h1, h2, h3, p { margin: 0; }
 .hint { font-size: 12px; color: var(--muted); }
 .hint kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface); }
 
+.group.sub { margin-top: 4px; }
+.group.sub .group-head h3 { font-size: 14px; font-weight: 600; color: var(--muted); }
+.wk-ref { display: flex; align-items: flex-start; gap: 12px; background: var(--subtle); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 10px 10px 14px; margin: 4px 0 12px; }
+.wr-main { flex: 1; min-width: 0; }
+.wr-l { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.wk-ref ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; font-size: 14px; }
+.wk-ref li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-ref li .num { color: var(--muted); display: inline-block; min-width: 1.6em; }
+.wk-ref .wr-p { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.pw-tag { font-size: 11px; color: var(--accent); background: var(--accent-tint); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 /* Side cards */
 .prev-web { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-top: 12px; background: #FBFBFA; }
 .prev-web .pw-day { font-weight: 650; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
@@ -259,7 +269,7 @@ textarea.in { height: 220px; padding: 10px 12px; resize: vertical; font-size: 13
 .sh-days { display: grid; gap: 0.75em; }
 .sh-day { break-inside: avoid; }
 .sh-day h3, .sh-wk h3 { font-size: 1.12em; font-weight: 700; display: flex; align-items: baseline; gap: .5em; border-bottom: 1px solid #BBB; padding-bottom: .15em; margin-bottom: .25em; }
-.sh-day h3 span { font-weight: 400; color: #444; font-size: .9em; }
+.sh-day h3 span, .sh-wk h3 span { font-weight: 400; color: #444; font-size: .9em; }
 .sh-grp { font-size: .82em; font-weight: 600; color: #555; margin-top: .2em; }
 .sh-r { display: grid; grid-template-columns: 1.5em 3.4em 1fr auto; gap: 0 .5em; padding: .08em 0; align-items: baseline; }
 .sh-r .n { color: #555; text-align: right; }
@@ -688,8 +698,9 @@ const ALLERGENS = ["obilniny s lepkom", "kôrovce", "vajcia", "ryby", "arašidy"
 const CONTACT = { phone: "038 / 532 20 63", address: "Námestie Ľudovíta Štúra 18, 955 01 Topoľčany", delivery: "Rozvoz do 10:30", fee: "0,70 €" };
 const GROUP_META = {
   soups: { title: "Polievky", add: "Pridať polievku", empty: "Zatiaľ žiadna polievka.", unit: "polievky", ph: "napr. Hovädzia s cestovinou", sizePh: "0,25 l" },
-  mains: { title: "Hlavné jedlá", add: "Pridať jedlo", empty: "Zatiaľ žiadne hlavné jedlo.", unit: "jedla", ph: "napr. Maďarský guľáš, parené knedle", sizePh: "150 g" },
-  week: { title: "Celý týždeň", add: "Pridať položku", empty: "Zatiaľ žiadna stála ponuka.", unit: "položky", ph: "napr. Domáca parená knedľa", sizePh: "100 g" }
+  mains: { title: "Hlavné jedlá dňa", add: "Pridať jedlo dňa", empty: "Zatiaľ žiadne jedlo len na tento deň.", unit: "jedla", ph: "napr. Maďarský guľáš, parené knedle", sizePh: "150 g" },
+  wmains: { title: "Hlavné jedlá na celý týždeň", add: "Pridať jedlo na celý týždeň", empty: "Zatiaľ žiadne hlavné jedlo na celý týždeň.", unit: "jedla", ph: "napr. Kurací steak, americké zemiaky", sizePh: "200 g" },
+  week: { title: "Stála ponuka", add: "Pridať položku", empty: "Zatiaľ žiadna stála ponuka.", unit: "položky", ph: "napr. Domáca parená knedľa", sizePh: "100 g" }
 };
 // Library placeholder photos: CSS "plate from above" (c1 food, c2 sauce, c3 table)
 const PHOTOS = [
@@ -745,7 +756,7 @@ const isBlank = (it) => !it.name.trim() && !String(it.size).trim() && !String(it
 let seq = 0;
 const mk = (name, size, price, allergens = [], photo = null) => ({ id: "i" + (++seq), name, size, price, allergens, photo });
 const emptyDay = () => ({ closed: false, sample: false, soups: [], mains: [] });
-const emptyWeek = () => ({ status: "draft", days: [0, 1, 2, 3, 4].map(emptyDay), week: [], own: null, a4Mode: "generated", pdfPublic: true, savedAt: null });
+const emptyWeek = () => ({ status: "draft", days: [0, 1, 2, 3, 4].map(emptyDay), wmains: [], week: [], own: null, a4Mode: "generated", pdfPublic: true, savedAt: null });
 const cloneItem = (it) => ({ ...it, id: "i" + (++seq), allergens: [...it.allergens] });
 
 function seedWeeks() {
@@ -758,7 +769,7 @@ function seedWeeks() {
         mk("Bryndzové halušky so slaninou", "350 g", "7,90", [1, 3, 7]), mk("Zeleninové rizoto s parmezánom", "300 g", "7,50", [7, 9])] },
     { closed: false, sample: true,
       soups: [mk("Šošovicová kyslá", "0,25 l", "1,90", [1, 7])],
-      mains: [mk("Bravčový rezeň, zemiaková kaša", "150 g", "8,50", [1, 3, 7], "p7"), mk("Plnená paprika, paradajková omáčka", "", "", [1, 3])] },
+      mains: [mk("Bravčový rezeň, zemiaková kaša", "150 g", "8,50", [1, 3, 7], "p7"), mk("Plnená paprika, paradajková omáčka", "", "", [1, 3]), mk("Kuracie ražniči, ryža", "150 g", "8,90", [10])] },
     emptyDay(),
     { closed: false, sample: true,
       soups: [mk("Paradajková s ryžou", "0,25 l", "1,90", [1, 7, 9]), mk("Gulášová", "0,25 l", "2,30", [1])],
@@ -766,10 +777,10 @@ function seedWeeks() {
     { closed: false, sample: false,
       soups: [mk("Hovädzia s cestovinou", "0,25 l", "1,90", [1, 3, 9], "p1"), mk("Fazuľková kyslá", "0,25 l", "2,10", [1, 7]), mk("Domáca kapustnica, chlieb", "0,35 l", "4,90", [1], "p3")],
       mains: [mk("Hovädzie filé na lesných hubách, tarhoňa", "120 g", "8,90", [1, 3, 7], "p4"), mk("Vyprážaná aljašská treska, majonézový šalát", "150 g", "8,90", [1, 3, 4, 10], "p5"),
-        mk("Čerešňovka s tvarohom a broskyňami", "400 g", "6,90", [1, 3, 7]), mk("Listový šalát s prosciuttom", "300 g", "10,90", [7, 10], "p9"),
-        mk("Maďarský guľáš, parené knedle", "150 g", "9,90", [1, 3, 7], "p6"), mk("Čiernohorský bravčový rezeň, dusená ryža, miešaná kapusta", "150 g", "8,50", [1, 3, 7, 10]),
-        mk("Kurací steak na cheddarovej omáčke, americké zemiaky", "200 g", "10,90", [7], "p8")] }
+        mk("Maďarský guľáš, parené knedle", "150 g", "9,90", [1, 3, 7], "p6"), mk("Čiernohorský bravčový rezeň, dusená ryža, miešaná kapusta", "150 g", "8,50", [1, 3, 7, 10])] }
   ];
+  cur.wmains = [mk("Čerešňovka s tvarohom a broskyňami", "400 g", "6,90", [1, 3, 7], "p10"), mk("Listový šalát s prosciuttom", "300 g", "10,90", [7, 10], "p9"),
+    mk("Kurací steak na cheddarovej omáčke, americké zemiaky", "200 g", "10,90", [7], "p8")];
   cur.week = [mk("Domáci parížsky šalát", "100 g", "1,00", [3, 10], "p14"), mk("Domáci feferónový šalát", "100 g", "0,85", []), mk("Zemiaková placka", "1 ks", "1,50", [1, 3, 7], "p13"), mk("Domáca parená knedľa", "", "3,00", [1, 3, 7], "p11")];
   cur.savedAt = new Date(2026, 11, 18, 9, 42);
   const prev = emptyWeek();
@@ -779,6 +790,7 @@ function seedWeeks() {
     mains: [mk(["Segedínsky guľáš, knedľa", "Kurací prírodný rezeň, ryža", "Morčacie medailónky, opekané zemiaky", "Pečená krkovička, kapusta, knedľa", "Vyprážaný kurací rezeň, zemiakový šalát"][i], "150 g", ["8,50", "8,30", "9,40", "8,90", "8,90"][i], [1, 3, 7]),
       mk(["Lievance s džemom", "Zeleninové lasagne", "Tvarohové knedličky", "Ryžový nákyp", "Šošovica na kyslo, vajce"][i], "300 g", "6,90", [1, 3, 7])] }));
   prev.week = cur.week.map(cloneItem);
+  prev.wmains = [mk("Vyprážaný kurací rezeň, zemiaková kaša", "150 g", "8,90", [1, 3, 7]), mk("Grilovaný encián, brusnice, hranolky", "150 g", "9,50", [7]), mk("Cézar šalát s kuracím mäsom", "300 g", "9,90", [1, 3, 4, 7, 10])];
   return { [keyOf(prevMon)]: prev, [keyOf(thisMon)]: cur };
 }
 
@@ -796,16 +808,16 @@ const state = {
 
 const W = () => state.weeks[state.cur] || (state.weeks[state.cur] = emptyWeek());
 const setWeek = (patch) => { state.weeks[state.cur] = { ...W(), ...patch }; };
-const groupKeys = () => ["week", ...[0, 1, 2, 3, 4].flatMap((d) => [`d${d}-soups`, `d${d}-mains`])];
-const parseG = (g) => g === "week" ? { scope: "week" } : { scope: "day", d: Number(g.slice(1, g.indexOf("-"))), grp: g.split("-")[1] };
-const kindOf = (g) => g === "week" ? "week" : parseG(g).grp;
+const groupKeys = () => ["wmains", "week", ...[0, 1, 2, 3, 4].flatMap((d) => [`d${d}-soups`, `d${d}-mains`])];
+const parseG = (g) => g === "week" || g === "wmains" ? { scope: "week", key: g } : { scope: "day", d: Number(g.slice(1, g.indexOf("-"))), grp: g.split("-")[1] };
+const kindOf = (g) => g === "week" || g === "wmains" ? g : parseG(g).grp;
 function getList(g) {
   const p = parseG(g);
-  return p.scope === "week" ? W().week : W().days[p.d][p.grp];
+  return p.scope === "week" ? W()[p.key] : W().days[p.d][p.grp];
 }
 function setList(g, list) {
   const p = parseG(g);
-  if (p.scope === "week") { setWeek({ week: list }); return; }
+  if (p.scope === "week") { setWeek({ [p.key]: list }); return; }
   setWeek({ days: W().days.map((day, i) => i === p.d ? { ...day, [p.grp]: list } : day) });
 }
 function setDay(d, patch) { setWeek({ days: W().days.map((day, i) => i === d ? { ...day, ...patch } : day) }); }
@@ -891,34 +903,37 @@ function renderTabs() {
   const w = W();
   $("#dayTabs").innerHTML = w.days.map((day, i) => {
     const s = day.soups.filter((x) => !isBlank(x)).length, m = day.mains.filter((x) => !isBlank(x)).length;
+    const wk = W().wmains.filter((x) => !isBlank(x)).length;
     const errs = dayErrors(i), sel = i === state.day;
     const isToday = keyOf(dayDate(i)) === keyOf(NOW);
     let icon = "", cls = "", desc = "";
     if (day.closed) { icon = "block"; cls = "none"; desc = "zatvorené"; }
     else if (errs) { icon = "error"; cls = "bad"; desc = `${errs} ${errs === 1 ? "chyba" : errs < 5 ? "chyby" : "chýb"}`; }
-    else if (s && m) { icon = "check_circle"; cls = "ok"; desc = `${s} + ${m}`; }
-    else if (s || m) { icon = ""; desc = `${s} + ${m}`; }
+    else if (s && (m || wk)) { icon = "check_circle"; cls = "ok"; desc = `${s} pol. · ${m} jed. dňa`; }
+    else if (s || m) { icon = ""; desc = `${s} pol. · ${m} jed. dňa`; }
     else { desc = "prázdny"; }
-    const aria = `${DAY_NAMES[i]} ${dShort(dayDate(i))}${isToday ? ", dnes" : ""}: ${day.closed ? "zatvorené" : errs ? desc : `${s} polievky, ${m} jedál`}`;
+    const aria = `${DAY_NAMES[i]} ${dShort(dayDate(i))}${isToday ? ", dnes" : ""}: ${day.closed ? "zatvorené" : errs ? desc : `${s} polievky, ${m} jedál dňa, plus ${wk} na celý týždeň`}`;
     return `<button type="button" role="tab" class="daytab" id="tab-${i}" aria-controls="dayPanel" aria-selected="${sel}" tabindex="${sel ? 0 : -1}" aria-label="${esc(aria)}" data-day="${i}">
       <span class="dn">${DAY_SHORT[i]}<small>${dShort(dayDate(i))}</small>${isToday ? '<span class="today">dnes</span>' : ""}</span>
       <span class="dc">${desc}</span>
-      <span class="ic di ${cls}" aria-hidden="true">${icon || (s || m ? "" : "")}</span>
+      <span class="ic di ${cls}" aria-hidden="true">${icon}</span>
     </button>`;
   }).join("");
   $("#dayPanel").setAttribute("aria-labelledby", `tab-${state.day}`);
 }
 
 /* ---------- Rendering: rows ---------- */
+// Daily mains continue after the weekly mains, so weekly numbers stay stable all week
+const numOffset = (g) => kindOf(g) === "mains" ? W().wmains.length : 0;
 function rowHTML(it, idx, g, total) {
-  const kind = kindOf(g), meta = GROUP_META[kind];
+  const kind = kindOf(g), meta = GROUP_META[kind], no = idx + 1 + numOffset(g);
   const e = state.errors[it.id] || {}, msg = [e.name, e.price].filter(Boolean).join(" ");
-  const label = `${kind === "soups" ? "polievka" : kind === "mains" ? "jedlo" : "položka"} ${idx + 1}`;
+  const label = `${kind === "soups" ? "polievka" : kind === "mains" ? "jedlo dňa" : kind === "wmains" ? "jedlo na celý týždeň" : "položka"} ${no}`;
   const alg = it.allergens.length ? `<span class="a-pre">A:</span> ${algText(it.allergens)}` : "Pridať";
   const ph = photoById(it.photo);
   return `<li class="row" data-id="${it.id}" data-g="${g}">
     <button type="button" class="handle" data-act="handle" aria-label="Presunúť ${label}, šípkami hore a dole" title="Ťahajte myšou alebo použite šípky"><span class="ic" aria-hidden="true">drag_indicator</span></button>
-    <span class="no" aria-hidden="true">${idx + 1}.</span>
+    <span class="no" aria-hidden="true">${no}.</span>
     <div class="f f-name-w"><label class="lbl" for="n-${it.id}">Názov, ${label}</label>
       <input id="n-${it.id}" class="in f-name" data-f="name" value="${esc(it.name)}" placeholder="${esc(meta.ph)}" autocomplete="off" aria-invalid="${!!e.name}" aria-describedby="er-${it.id}"></div>
     <div class="f f-size-w"><label class="lbl" for="s-${it.id}">Gramáž</label>
@@ -940,11 +955,13 @@ function rowHTML(it, idx, g, total) {
     <p class="err" id="er-${it.id}" ${msg ? "" : "hidden"}><span class="ic" aria-hidden="true">error</span><span class="msg">${esc(msg)}</span></p>
   </li>`;
 }
-function groupHTML(g, headingTag = "h3") {
+function groupHTML(g, extra = "", note = "") {
+  const headingTag = "h3";
   const kind = kindOf(g), meta = GROUP_META[kind], list = getList(g);
   const n = list.filter((x) => !isBlank(x)).length;
   return `<section class="group" aria-labelledby="gh-${g}">
     <div class="group-head"><${headingTag} id="gh-${g}">${meta.title}</${headingTag}><span class="cnt">${n ? n : ""}</span></div>
+    ${note ? `<p class="hint" style="margin:-2px 0 8px">${note}</p>` : ""}${extra}
     <div class="rows-wrap">
       ${list.length ? `<div class="colhead" aria-hidden="true"><span></span><span></span><span>Názov jedla</span><span>Gramáž</span><span style="text-align:right;padding-right:28px">Cena</span><span>Alergény</span><span>Fotka</span><span></span></div>` : ""}
       <ol class="rows" data-g="${g}" aria-labelledby="gh-${g}">${list.map((it, i) => rowHTML(it, i, g, list.length)).join("")}</ol>
@@ -968,25 +985,40 @@ function renderDay() {
       </div>
     </div>
     ${day.closed ? `<div class="closed-day"><strong>${DAY_NAMES[d]} je zatvorené</strong>Na webe a v tlačenom menu sa zobrazí „Zatvorené“. Vypnite prepínač, ak chcete pridať menu.</div>` : `
-      ${empty ? `<div class="empty-day"><div><strong>Tento deň je zatiaľ prázdny</strong>Pridajte polievku a hlavné jedlá, alebo skopírujte menu z predošlého dňa.</div></div>` : ""}
+      ${empty ? `<div class="empty-day"><div><strong>Tento deň je zatiaľ prázdny</strong>Pridajte polievky a jedlá dňa, alebo skopírujte menu z predošlého dňa.</div></div>` : ""}
       ${groupHTML(`d${d}-soups`)}
-      ${groupHTML(`d${d}-mains`)}`}`;
+      <section class="group" aria-labelledby="gh-mainsall"><div class="group-head"><h3 id="gh-mainsall">Hlavné jedlá</h3></div>
+        <div class="wk-ref" id="wkRef">${wkRefHTML()}</div>
+        ${groupHTML(`d${d}-mains`).replace('class="group"', 'class="group sub"')}
+      </section>`}`;
+}
+function wkRefHTML() {
+  const wm = W().wmains.filter((x) => !isBlank(x));
+  const list = wm.length ? `<ol>${wm.map((x, i) => `<li><span class="num">${i + 1}.</span> ${esc(x.name || "bez názvu")}${priceText(x.price) ? ` <span class="wr-p">${priceText(x.price)}</span>` : ""}</li>`).join("")}</ol>`
+    : '<p class="mini-note">Žiadne hlavné jedlá na celý týždeň.</p>';
+  return `<div class="wr-main"><span class="wr-l">Celý týždeň, platí aj dnes</span>${list}</div>
+    <button type="button" class="btn sm ghost" data-act="gotoWeek">${wm.length ? "Upraviť" : "Pridať"}<span class="sr-only"> hlavné jedlá na celý týždeň</span></button>`;
 }
 function renderWeekSection() {
   $("#weekSection").innerHTML = `
-    <div class="card-head"><div><h2 id="wkSecTitle">Celý týždeň (stála ponuka)</h2><p class="card-sub">Prílohy a jedlá, ktoré platia od pondelka do piatku.</p></div></div>
-    ${groupHTML("week", "h3").replace('class="group"', 'class="group" style="margin-top:6px"').replace(/<h3 id="gh-week">Celý týždeň<\/h3>/, '<h3 id="gh-week" class="sr-only">Stála ponuka</h3>').replace(/<span class="cnt">\d*<\/span>/, "")}`;
+    <div class="card-head"><div><h2 id="wkSecTitle">Celý týždeň</h2><p class="card-sub">Platí od pondelka do piatku a zobrazí sa pri každom dni.</p></div></div>
+    ${groupHTML("wmains", "", "Tieto jedlá majú čísla 1, 2, 3… celý týždeň. Jedlá dňa pokračujú ďalšími číslami.")}
+    ${groupHTML("week", "", "Šaláty, prílohy a doplnky.")}`;
 }
 
 /* ---------- Rendering: derived (preview, FB, sheet) ---------- */
 const liveItems = (list) => list.filter((x) => x.name.trim());
 function renderPreview() {
   const d = state.day, day = W().days[d];
-  const rows = (list, numbered) => liveItems(list).map((it, i) => `<div class="pw-row"><span>${numbered ? `${i + 1}. ` : ""}${it.size ? esc(it.size) + " " : ""}${esc(it.name)}</span><span class="pw-p">${priceText(it.price)}</span>${it.allergens.length ? `<span class="pw-a">A: ${algText(it.allergens)}</span>` : ""}</div>`).join("");
+  const wmCount = liveItems(W().wmains).length;
+  const rows = (list, numbered) => list.map((it, i) => `<div class="pw-row"><span>${numbered ? `${i + 1}. ` : ""}${it.size ? esc(it.size) + " " : ""}${esc(it.name)}${numbered && i < wmCount ? ' <span class="pw-tag">celý týždeň</span>' : ""}</span><span class="pw-p">${priceText(it.price)}</span>${it.allergens.length ? `<span class="pw-a">A: ${algText(it.allergens)}</span>` : ""}</div>`).join("");
   let body;
   if (day.closed) body = '<p class="pw-empty">Zatvorené</p>';
   else if (!liveItems(day.soups).length && !liveItems(day.mains).length) body = '<p class="pw-empty">Menu na tento deň ešte nie je zverejnené.</p>';
-  else body = `${liveItems(day.soups).length ? `<p class="pw-grp">Polievky</p>${rows(day.soups, false)}` : ""}${liveItems(day.mains).length ? `<p class="pw-grp">Hlavné jedlá</p>${rows(day.mains, true)}` : ""}`;
+  else {
+    const soups = liveItems(day.soups), mains = [...liveItems(W().wmains), ...liveItems(day.mains)];
+    body = `${soups.length ? `<p class="pw-grp">Polievky</p>${rows(soups, false)}` : ""}${mains.length ? `<p class="pw-grp">Hlavné jedlá</p>${rows(mains, true)}` : ""}`;
+  }
   $("#prevWeb").innerHTML = `<div class="pw-day"><span>${DAY_NAMES[d]} ${dShort(dayDate(d))}</span></div>${body}
     ${W().status !== "published" ? '<p class="pw-draft">Koncept: hostia toto menu uvidia až po zverejnení.</p>' : state.dirty ? '<p class="pw-draft">Na webe je stále posledná zverejnená verzia.</p>' : ""}`;
 }
@@ -994,7 +1026,7 @@ function renderPreview() {
 function renderFBControls() {
   $("#fbDays").innerHTML = DAY_SHORT.map((s, i) => `<button type="button" data-fbday="${i}" aria-pressed="${i === state.fbDay}" aria-label="${DAY_NAMES[i]} ${dShort(dayDate(i))}">${s}</button>`).join("");
   const day = W().days[state.fbDay];
-  const dishes = [...liveItems(day.soups), ...liveItems(day.mains), ...liveItems(W().week)];
+  const dishes = [...liveItems(day.soups), ...liveItems(W().wmains), ...liveItems(day.mains), ...liveItems(W().week)];
   if (state.fbDish && !dishes.some((x) => x.id === state.fbDish)) state.fbDish = "";
   $("#fbDish").innerHTML = `<option value="">Celé menu na ${DAY_ACC[state.fbDay]}</option>` + dishes.map((x) => `<option value="${x.id}" ${x.id === state.fbDish ? "selected" : ""}>Len jedlo: ${esc(x.name)}</option>`).join("");
 }
@@ -1010,12 +1042,12 @@ function buildFB() {
     if (f) return [`Tip na ${DAY_ACC[d]} ${date}:`, "", itemLine(f.item, 0, withAlg), "", ...tail].join("\n");
   }
   if (day.closed) return [`V ${DAY_ACC[d]} ${date} máme zatvorené.`, "", "#Topoľčany #AXA"].join("\n");
-  const soups = liveItems(day.soups), mains = liveItems(day.mains), week = liveItems(W().week);
+  const soups = liveItems(day.soups), mains = [...liveItems(W().wmains), ...liveItems(day.mains)], week = liveItems(W().week);
   if (!soups.length && !mains.length) return `Menu na ${DAY_ACC[d]} ${date} ešte nie je vyplnené.`;
   const out = [`Obedové menu na ${DAY_ACC[d]} ${date}`, ""];
   if (soups.length) out.push("Polievky", ...soups.map((x) => itemLine(x, 0, withAlg)), "");
   if (mains.length) out.push("Hlavné jedlá", ...mains.map((x, i) => itemLine(x, i + 1, withAlg)), "");
-  if (withWeek && week.length) out.push("Celý týždeň", ...week.map((x) => itemLine(x, 0, false)), "");
+  if (withWeek && week.length) out.push("Stála ponuka", ...week.map((x) => itemLine(x, 0, false)), "");
   return [...out, ...tail].join("\n");
 }
 function renderFB() { renderFBControls(); $("#fbText").value = buildFB(); }
@@ -1023,18 +1055,21 @@ function renderFB() { renderFBControls(); $("#fbText").value = buildFB(); }
 function sheetHTML() {
   const w = W(), mon = fromKey(state.cur);
   const row = (it, n) => `<div class="sh-r"><span class="n">${n ? n + "." : ""}</span><span class="g">${esc(it.size)}</span><span class="t">${esc(it.name)}${it.allergens.length ? `<em>${it.allergens.slice().sort((a, b) => a - b).join(",")}</em>` : ""}</span><span class="p">${priceText(it.price)}</span></div>`;
+  const wm = liveItems(w.wmains);
   const days = w.days.map((day, i) => {
     const s = liveItems(day.soups), m = liveItems(day.mains);
     const body = day.closed || (!s.length && !m.length) ? '<p class="sh-closed">Zatvorené / bez menu</p>'
-      : `${s.length ? `<div class="sh-grp">Polievky</div>${s.map((x) => row(x, 0)).join("")}` : ""}${m.length ? `<div class="sh-grp">Hlavné jedlá</div>${m.map((x, k) => row(x, k + 1)).join("")}` : ""}`;
+      : `${s.length ? `<div class="sh-grp">Polievky</div>${s.map((x) => row(x, 0)).join("")}` : ""}${m.length ? `<div class="sh-grp">Hlavné jedlá dňa</div>${m.map((x, k) => row(x, wm.length + k + 1)).join("")}` : ""}`;
     return `<section class="sh-day"><h3>${DAY_NAMES[i]} <span>${dShort(dayDate(i))}</span></h3>${body}</section>`;
   }).join("");
   const wk = liveItems(w.week);
   return `<div class="sh" id="shInner">
     <header class="sh-head"><div><div class="sh-brand">AXA</div><div class="sh-sub">Reštaurácia · Topoľčany</div></div>
       <div class="sh-week"><strong>Obedové menu</strong><span>${weekRange(mon)}</span></div></header>
+    ${wm.length || wk.length ? `<section class="sh-wk"><h3>Celý týždeň <span>Po - Pi</span></h3>
+      ${wm.length ? `<div class="sh-grp">Hlavné jedlá</div>${wm.map((x, k) => row(x, k + 1)).join("")}` : ""}
+      ${wk.length ? `<div class="sh-grp">Stála ponuka</div>${wk.map((x) => row(x, 0)).join("")}` : ""}</section>` : ""}
     <div class="sh-days">${days}</div>
-    ${wk.length ? `<section class="sh-wk"><h3>Celý týždeň</h3>${wk.map((x) => row(x, 0)).join("")}</section>` : ""}
     <footer class="sh-foot">
       <p class="sh-legend"><strong>Alergény:</strong> ${ALLERGENS.map((a, i) => `${i + 1} ${a}`).join(", ")}.</p>
       <div class="sh-contact"><span><strong>${CONTACT.phone}</strong></span><span>${CONTACT.delivery}, doprava ${CONTACT.fee}</span><span>${CONTACT.address}</span></div>
@@ -1093,13 +1128,15 @@ function renderA4Controls() {
 }
 
 let derivedTimer = 0;
-function renderDerived() { renderTabs(); renderPreview(); renderFB(); renderSheet(); renderHeader(); }
+function renderDerived() { const ref = $("#wkRef"); if (ref) ref.innerHTML = wkRefHTML(); renderTabs(); renderPreview(); renderFB(); renderSheet(); renderHeader(); }
 function scheduleDerived() { clearTimeout(derivedTimer); derivedTimer = setTimeout(renderDerived, 160); }
 function renderAll() { renderHeader(); renderTabs(); renderDay(); renderWeekSection(); renderPreview(); renderFB(); renderA4Controls(); renderSheet(); }
 
 function markDirty() { state.dirty = true; renderHeader(); scheduleDerived(); }
 function rerenderGroup(g) {
-  if (g === "week") renderWeekSection(); else renderDay();
+  if (g === "week") renderWeekSection();
+  else if (g === "wmains") { renderWeekSection(); renderDay(); }
+  else renderDay();
   scheduleDerived();
 }
 function focusRow(id, sel = ".f-name") {
@@ -1434,6 +1471,12 @@ document.addEventListener("click", (e) => {
     case "alg": openAlg(t); break;
     case "photo": openPhoto(t); break;
     case "copyPrevDay": copyPrevDay(); break;
+    case "gotoWeek": {
+      const first = document.querySelector('.row[data-g="wmains"] .f-name');
+      $("#gh-wmains").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      (first || document.querySelector('[data-act="add"][data-g="wmains"]')).focus({ preventScroll: true });
+      break;
+    }
     case "print": doPrint(); break;
     case "a4del": deleteOwnA4(); break;
     case "logout": toast("V ukážke sa neodhlasuje. V aplikácii vás to vráti na prihlásenie."); break;
@@ -1472,15 +1515,15 @@ function goWeek(delta) {
   state.errors = {};
   renderAll();
 }
-const weekHasItems = (w) => w.week.length || w.days.some((d) => d.soups.length || d.mains.length);
+const weekHasItems = (w) => w.week.length || w.wmains.length || w.days.some((d) => d.soups.length || d.mains.length);
 async function copyLastWeek() {
   const prevKey = keyOf(addDays(fromKey(state.cur), -7)), prev = state.weeks[prevKey];
   if (!prev || !weekHasItems(prev)) { toast("Minulý týždeň je prázdny, nie je čo kopírovať.", { bad: true }); return; }
   if (weekHasItems(W())) {
-    const ok = await confirmBox({ title: "Prepísať tento týždeň?", text: `Všetky dni aj stála ponuka sa nahradia menu z týždňa ${weekRange(fromKey(prevKey))}. Pred uložením to môžete ešte upraviť.`, ok: "Prepísať" });
+    const ok = await confirmBox({ title: "Prepísať tento týždeň?", text: `Všetky dni, jedlá na celý týždeň aj stála ponuka sa nahradia menu z týždňa ${weekRange(fromKey(prevKey))}. Pred uložením to môžete ešte upraviť.`, ok: "Prepísať" });
     if (!ok) return;
   }
-  setWeek({ days: prev.days.map((d) => ({ ...d, soups: d.soups.map(cloneItem), mains: d.mains.map(cloneItem) })), week: prev.week.map(cloneItem), status: "draft" });
+  setWeek({ days: prev.days.map((d) => ({ ...d, soups: d.soups.map(cloneItem), mains: d.mains.map(cloneItem) })), week: prev.week.map(cloneItem), wmains: prev.wmains.map(cloneItem), status: "draft" });
   state.errors = {};
   renderAll(); markDirty();
   toast("Minulý týždeň skopírovaný. Skontrolujte ceny a dni.");
@@ -1509,7 +1552,7 @@ async function publish() {
     if (inv) { inv.scrollIntoView({ block: "center" }); inv.focus(); }
     return;
   }
-  const empty = W().days.map((d, i) => (!d.closed && !d.soups.length && !d.mains.length) ? DAY_NAMES[i] : null).filter(Boolean);
+  const empty = W().days.map((d, i) => (!d.closed && !d.soups.length && !d.mains.length && !W().wmains.length) ? DAY_NAMES[i] : null).filter(Boolean);
   if (empty.length) {
     const ok = await confirmBox({ title: "Niektoré dni sú prázdne", text: `${empty.join(", ")}: bez menu. Na webe sa zobrazí „Menu ešte nie je zverejnené“. Zverejniť aj tak?`, ok: "Zverejniť", cancel: "Späť na úpravy" });
     if (!ok) return;
@@ -1575,7 +1618,7 @@ $("#fbImg").addEventListener("click", () => {
   ctx.fillStyle = "#FDFDFD"; ctx.font = "700 76px Geist, sans-serif"; ctx.fillText("AXA", 72, 120);
   ctx.font = "500 38px Geist, sans-serif"; ctx.fillText(`Obedové menu · ${DAY_NAMES[d]} ${dLong(dayDate(d))}`, 72, 182);
   let y = 310;
-  const items = state.fbDish ? [findItem(state.fbDish)?.item].filter(Boolean) : [...liveItems(day.soups), ...liveItems(day.mains)];
+  const items = state.fbDish ? [findItem(state.fbDish)?.item].filter(Boolean) : [...liveItems(day.soups), ...liveItems(W().wmains), ...liveItems(day.mains)];
   ctx.fillStyle = "#15181C";
   if (day.closed && !state.fbDish) { ctx.font = "600 52px Geist, sans-serif"; ctx.fillText("Zatvorené", 72, y); }
   items.forEach((it) => {
