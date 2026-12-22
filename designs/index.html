@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!-- Design picker: switch between all AXA design mockups in one page (iframe preview, device sizes, favourites). -->
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXA · návrhy dizajnu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#16171B;--panel:#1F2026;--panel-2:#2A2B33;--line:#3A3B45;--text:#EDEDF0;--muted:#A3A4AE;--accent:#F2B84B;--heart:#F0605A}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);font:15px/1.45 "Figtree",system-ui,sans-serif;display:grid;grid-template-columns:320px 1fr;overflow:hidden}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .head{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+  .head h1{font-size:1.15rem;font-weight:700}
+  .head p{color:var(--muted);font-size:.85rem;margin-top:4px}
+  .list{overflow-y:auto;padding:8px 12px 16px;flex:1}
+  .group{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:16px 8px 6px}
+  .item{display:grid;grid-template-columns:34px 1fr 36px;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:12px;padding:8px}
+  .item:hover{background:var(--panel-2)}
+  .item[aria-current="true"]{background:var(--panel-2);border-color:var(--accent)}
+  .num{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:.85rem;color:#111}
+  .item b{display:block;font-weight:600;font-size:.95rem}
+  .item small{display:block;color:var(--muted);font-size:.78rem;line-height:1.3}
+  .fav{width:36px;height:36px;border-radius:50%;border:0;background:none;font-size:1.15rem;color:var(--muted);display:grid;place-items:center}
+  .fav:hover{background:#ffffff12}
+  .fav[aria-pressed="true"]{color:var(--heart)}
+  .foot{border-top:1px solid var(--line);padding:14px 16px;display:grid;gap:8px}
+  .foot p{font-size:.82rem;color:var(--muted)}
+  .foot p b{color:var(--text)}
+  .btn{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:10px 12px;font-weight:600;font-size:.88rem}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#1a1405;border-color:var(--accent)}
+
+  main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .toolbar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .title{flex:1;min-width:200px}
+  .title b{font-size:1.05rem}
+  .title span{display:block;color:var(--muted);font-size:.85rem}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .seg button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:.85rem;color:var(--muted)}
+  .seg button[aria-pressed="true"]{background:var(--text);color:#111}
+  .nav{display:flex;gap:6px}
+  .nav button,.nav a{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;text-decoration:none;color:var(--text);font-size:1rem}
+  .nav button:hover,.nav a:hover{border-color:var(--accent)}
+  .bigfav{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-weight:600;font-size:.85rem}
+  .bigfav[aria-pressed="true"]{border-color:var(--heart);color:var(--heart)}
+
+  .stage{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:24px}
+  .device{box-sizing:content-box;background:#fff;border-radius:14px;box-shadow:0 30px 80px -30px #000c;overflow:hidden;flex:0 0 auto;position:relative}
+  .device.mobile{border:10px solid #000;border-radius:38px}
+  .device.tablet{border:12px solid #000;border-radius:26px}
+  iframe{border:0;display:block;transform-origin:0 0;background:#fff}
+  .device.bare{border:0;border-radius:0;box-shadow:none}
+  .hint{position:fixed;right:16px;bottom:14px;color:var(--muted);font-size:.75rem}
+
+  .nav .menu-toggle{display:none}
+  @media(max-width:900px){
+    body{grid-template-columns:1fr;grid-template-rows:100%}
+    aside{position:fixed;inset:0 20% 0 0;z-index:10;transform:translateX(-105%);transition:transform .25s}
+    aside.open{transform:none;box-shadow:0 0 0 100vmax #0008}
+    .nav .menu-toggle{display:grid}
+    .seg button{padding:7px 10px}
+    .stage{padding:0}
+    .toolbar{padding:10px 12px;gap:8px}
+    .title span{display:none}
+    .hint{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+
+<aside id="side" aria-label="Zoznam návrhov">
+  <div class="head">
+    <h1>Reštaurácia AXA · návrhy webu</h1>
+    <p>Prepínaj návrhy vľavo, hore si vyber mobil alebo počítač. Srdiečkom si označ tie, ktoré sa ti páčia.</p>
+  </div>
+  <nav class="list" id="list"></nav>
+  <div class="foot">
+    <p>Označené: <b id="favSummary">zatiaľ nič</b></p>
+    <button class="btn primary" id="copyBtn">Skopírovať môj výber</button>
+  </div>
+</aside>
+
+<main>
+  <div class="toolbar">
+    <div class="nav"><button class="menu-toggle" id="menuBtn" aria-label="Zoznam návrhov" aria-controls="side" aria-expanded="false">☰</button></div>
+    <div class="title"><b id="curTitle"></b><span id="curDesc"></span></div>
+    <div class="seg" role="group" aria-label="Veľkosť zariadenia">
+      <button data-dev="mobile" aria-pressed="true">Mobil</button>
+      <button data-dev="tablet" aria-pressed="false">Tablet</button>
+      <button data-dev="desktop" aria-pressed="false">Počítač</button>
+    </div>
+    <button class="bigfav" id="bigFav" aria-pressed="false">♡ Páči sa mi</button>
+    <div class="nav">
+      <button id="prev" aria-label="Predchádzajúci návrh">←</button>
+      <button id="next" aria-label="Ďalší návrh">→</button>
+      <a id="openNew" href="#" target="_blank" rel="noopener" aria-label="Otvoriť na celú obrazovku" title="Otvoriť na celú obrazovku">↗</a>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="device mobile" id="device"><iframe id="frame" title="Náhľad návrhu"></iframe></div>
+  </div>
+</main>
+<div class="hint">← → prepínanie návrhov</div>
+
+<script>
+const DESIGNS = [
+  { group: "Prvé návrhy" },
+  { id: "1", file: "1-galeria.html", name: "Galéria", desc: "Krémový papier, menu ako katalóg výstavy, obrazy v rámoch.", color: "#E9DFCB" },
+  { id: "2", file: "2-bistro.html", name: "Bistro", desc: "Výrazné písmo, červená, menu ako tabuľa v bistre.", color: "#D2381E" },
+  { id: "3", file: "3-vecer.html", name: "Večer v AXA", desc: "Tmavý, elegantný, zlaté akcenty, dôraz na oslavy.", color: "#D9A84E" },
+  { id: "4", file: "4-rano.html", name: "Ráno na námestí", desc: "Svetlý, priateľský, zeleno-terakotový, veľa fotiek.", color: "#9DB58A" },
+  { group: "Vylepšené varianty" },
+  { id: "1b", file: "1b-galeria-refined.html", name: "Galéria · vylepšená", desc: "Galéria s dnešným menu hneď na prvej obrazovke.", color: "#E9DFCB" },
+  { id: "1c", file: "1c-galeria-katalog.html", name: "Katalóg výstavy", desc: "Úvodná stránka je priamo dnešné menu, jedlá ako exponáty.", color: "#C7B9E8" },
+  { id: "3b", file: "3b-vecer-refined.html", name: "Deň aj večer", desc: "Tmavý rám, dnešné menu na svetlom papieri.", color: "#D9A84E" },
+  { id: "3c", file: "3c-vecer-galeria.html", name: "Galéria na námestí", desc: "Veľký obraz a menu ako papierová visačka na ňom.", color: "#B48A4A" },
+  { group: "Nové smery" },
+  { id: "6", file: "6-retro.html", name: "Námestie '62", desc: "Retro 60. roky, smaltované tabule, petrolej a paradajková.", color: "#2E7C86" },
+  { id: "7", file: "7-bento.html", name: "Deň v AXA", desc: "Dlaždice, vzhľad sa mení podľa dennej doby (ráno, obed, večer).", color: "#5B86E5" },
+  { id: "8", file: "8-ticho.html", name: "Ticho", desc: "Pokojný škandinávsky minimalizmus, veľa vzduchu, najprehľadnejšie menu.", color: "#2E5C55" },
+  { id: "9", file: "9-skicar.html", name: "Skicár", desc: "Ako skicár maliara: kresby tušom, akvarel, ručne písané poznámky.", color: "#6F8FC7" },
+  { group: "Administrácia (pre majiteľa)" },
+  { id: "A", file: "admin.html", name: "Admin panel", desc: "Zadávanie týždenného menu Po–Pi, fotky, PDF na vytlačenie, text na Facebook.", color: "#BFC5CC", dev: "desktop" },
+];
+const ITEMS = DESIGNS.filter(d => d.id);
+const DEVICES = { mobile: [390, 844], tablet: [768, 1024], desktop: [1440, 900] };
+const FAV_KEY = "axa-design-favs";
+
+const $ = id => document.getElementById(id);
+let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+let device = "mobile";
+let current = ITEMS[0].id;
+
+function renderList() {
+  $("list").innerHTML = DESIGNS.map(d => d.group
+    ? `<div class="group">${d.group}</div>`
+    : `<div class="item" role="button" tabindex="0" data-id="${d.id}" aria-current="${d.id === current}">
+         <span class="num" style="background:${d.color}">${d.id}</span>
+         <span><b>${d.name}</b><small>${d.desc}</small></span>
+         <button class="fav" data-fav="${d.id}" aria-pressed="${favs.has(d.id)}" aria-label="Páči sa mi: ${d.name}">${favs.has(d.id) ? "♥" : "♡"}</button>
+       </div>`).join("");
+  const picked = ITEMS.filter(d => favs.has(d.id)).map(d => `${d.id} ${d.name}`);
+  $("favSummary").textContent = picked.length ? picked.join(", ") : "zatiaľ nič";
+}
+
+function fit() {
+  const stage = $("stage");
+  // On a real phone, show the mobile design edge to edge without a device frame.
+  const isPhoneScreen = window.innerWidth < 600 && device === "mobile";
+  $("device").classList.toggle("bare", isPhoneScreen);
+  if (isPhoneScreen) {
+    Object.assign($("frame").style, { width: stage.clientWidth + "px", height: stage.clientHeight + "px", transform: "none" });
+    Object.assign($("device").style, { width: stage.clientWidth + "px", height: stage.clientHeight + "px" });
+    return;
+  }
+  const [w, h] = DEVICES[device];
+  const pad = device === "mobile" ? 20 : device === "tablet" ? 24 : 0;
+  const availW = stage.clientWidth - 48 - pad;
+  const availH = stage.clientHeight - 48 - pad;
+  // Desktop scales to fit the width; phone/tablet scale down only when the screen is too small.
+  const scale = device === "desktop" ? Math.min(1, availW / w) : Math.min(1, availW / w, Math.max(availH, 500) / h);
+  const frame = $("frame");
+  const viewH = device === "desktop" ? Math.max(h, availH / scale) : h;
+  frame.style.width = w + "px";
+  frame.style.height = viewH + "px";
+  frame.style.transform = `scale(${scale})`;
+  $("device").style.width = w * scale + "px";
+  $("device").style.height = viewH * scale + "px";
+}
+
+function show(id, push = true) {
+  const d = ITEMS.find(x => x.id === id) || ITEMS[0];
+  current = d.id;
+  if ($("frame").getAttribute("src") !== d.file) $("frame").src = d.file;
+  $("openNew").href = d.file;
+  $("curTitle").textContent = `${d.id} · ${d.name}`;
+  $("curDesc").textContent = d.desc;
+  const isFav = favs.has(d.id);
+  $("bigFav").setAttribute("aria-pressed", isFav);
+  $("bigFav").textContent = isFav ? "♥ Páči sa mi" : "♡ Páči sa mi";
+  if (push) history.replaceState(null, "", `#${d.id}/${device}`);
+  renderList();
+}
+
+function setDevice(dev) {
+  device = dev;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.dev === dev));
+  $("device").className = "device " + dev;
+  fit();
+  history.replaceState(null, "", `#${current}/${device}`);
+}
+
+function toggleFav(id) {
+  favs.has(id) ? favs.delete(id) : favs.add(id);
+  localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+  show(current, false);
+}
+
+function step(delta) {
+  const i = ITEMS.findIndex(d => d.id === current);
+  show(ITEMS[(i + delta + ITEMS.length) % ITEMS.length].id);
+}
+
+$("list").addEventListener("click", e => {
+  const fav = e.target.closest("[data-fav]");
+  if (fav) { e.stopPropagation(); toggleFav(fav.dataset.fav); return; }
+  const item = e.target.closest("[data-id]");
+  if (item) { const it = ITEMS.find(x => x.id === item.dataset.id); if (it && it.dev && it.dev !== device) setDevice(it.dev); show(item.dataset.id); $("side").classList.remove("open"); $("menuBtn").setAttribute("aria-expanded", "false"); }
+});
+$("list").addEventListener("keydown", e => {
+  const item = e.target.closest("[data-id]");
+  if (item && e.target === item && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(item.dataset.id); }
+});
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setDevice(b.dataset.dev)));
+$("bigFav").addEventListener("click", () => toggleFav(current));
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+$("menuBtn").addEventListener("click", () => {
+  const open = $("side").classList.toggle("open");
+  $("menuBtn").setAttribute("aria-expanded", open);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, select")) return;
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
+});
+$("copyBtn").addEventListener("click", async () => {
+  const picked = ITEMS.filter(d => favs.has(d.id)).map(d => `${d.id} ${d.name}`);
+  const text = picked.length ? `Páčia sa mi návrhy: ${picked.join(", ")}` : "Zatiaľ som nič neoznačil.";
+  try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "Skopírované ✓"; }
+  catch { prompt("Skopíruj si text:", text); }
+  setTimeout(() => $("copyBtn").textContent = "Skopírovať môj výber", 1800);
+});
+window.addEventListener("resize", fit);
+
+const [hashId, hashDev] = location.hash.slice(1).split("/");
+if (DEVICES[hashDev]) device = hashDev;
+setDevice(device);
+show(hashId || ITEMS[0].id);
+</script>
+</body>
+</html>

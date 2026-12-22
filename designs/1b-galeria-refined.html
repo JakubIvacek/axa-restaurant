@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<!--
+  Variant 1b: "Galéria · refined" (conservative)
+  Base: 1-galeria.html. Same direction: cream paper, framed painting, menu typeset like an exhibition catalogue.
+
+  Palette
+    paper   #F4EFE6   paper-2 #EBE3D5   ink   #1F1B16   muted #625849 (was #6F6558)
+    line    #D6CCBB   chip-line #B9AC95
+    ultramarine #2B3A8C (emphasis, numbers, focus)   ochre #C8923A (dark section only)
+    madder  #A8432F (single tag only)   status-open #2F7A4B (semantic dot only)
+  Fonts: Fraunces (display serif, kept from base on purpose) + Figtree (UI sans)
+  Icons: Material Symbols Outlined (Google Fonts, subset via icon_names)
+
+  Review items applied
+  [must]
+  - 1  Mobile hero: painting replaced by an 88px framed thumbnail next to the h1, h1 clamp(2.2rem,10vw,3.2rem),
+       ticker replaced by a "Dnes" card above the CTAs (date, soups, first main, price from, "Dnešné menu").
+       Today's soup + first main are visible on the first 390x844 screen.
+  - 2  No scrollIntoView. The tab strip is centred with tabs.scrollLeft only.
+  - 3  Full tablist ARIA: aria-controls, role=tabpanel + aria-labelledby, roving tabindex, arrow/Home/End keys,
+       explicit aria-selected="false". Sunday sits outside the tablist. Tabs swap the day content.
+  - 4  Contrast: no opacity on tab dates, closed day is solid muted + dashed + strikethrough, muted #625849,
+       allergen chips filled #EBE3D5 with #B9AC95 border.
+  - 5  Photo rows: thumbnail in the leading column (56px 1fr auto), catalogue number as a small label above the name,
+       price always last and right-aligned.
+  - 6  Sticky mobile bar: two parts ("Dnešné menu" + phone icon button), bottom max(1rem, safe-area), page bottom padding.
+  - 7  Time-aware status from opening hours (fake NOW at top of script), delivery cut-off 10:30 handled,
+       compact hours next to the menu, "overiť s majiteľom" removed.
+  [should]
+  - 8  "Alergény (i)" link in the course title opens the legend; every chip has aria-label/title with names.
+       Desktop: lunch is the wide left column, breakfast + side info the narrow right column.
+  - 9  Feature photo is an optional "Jedlo dňa", 3/2, max-height 220px on mobile, museum label below.
+  - 10 Consistent numbering P1-P3, 1-7, S1-S4, R1-R4; dotted leaders at >=600px; .no upright, ultramarine, min-width.
+  - 11 Burger 44px, aria-expanded + aria-controls, closed nav is visibility:hidden, nav has aria-label.
+  - 12 :focus-visible 2px ultramarine offset 3px (ochre on the dark section), prefers-reduced-motion,
+       explicit transition properties, no inline styles (.on-paper modifier).
+  - 13 Photo slots: fixed aspect-ratio, 72px thumbs on desktop, white mat like the paintings, saturate/contrast filter,
+       rows without photo are text-only, captions below images.
+  - 14 Events: short inquiry form (date, guests up to 95, type, phone) that opens a prefilled e-mail,
+       upcoming events hide when the list is empty, "0 €" clearly tied to weddings.
+  [could]
+  - 15 Map placeholder links to Google Maps + "Navigovať" button, address is a link, "Menu aj na Facebooku"
+       next to the menu heading, paintings labelled with title, technique and size.
+  Also: no em/en dashes in visible copy, eyebrows reduced to two, hero lead shortened.
+  Invented data (Mon-Thu + Sat menus, events, painting titles) is marked "ukážka".
+-->
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reštaurácia AXA Topoľčany | denné menu, raňajky, oslavy</title>
+<meta name="description" content="Denné obedové menu a raňajky na námestí v Topoľčanoch. Oslavy a svadby pre 95 hostí medzi obrazmi Ivett Axamitovej.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&icon_names=arrow_downward,call,info,near_me,print&display=block" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4EFE6; --paper-2:#EBE3D5; --ink:#1F1B16; --muted:#625849; --line:#D6CCBB; --chip-line:#B9AC95;
+    --ultra:#2B3A8C; --ochre:#C8923A; --madder:#A8432F; --open:#2F7A4B;
+    --on-dark:#D9D0C2; --on-dark-muted:#B3A898; --dark-line:#ffffff26;
+    --serif:"Fraunces", Georgia, serif; --sans:"Figtree", system-ui, sans-serif;
+    --wrap:min(1180px, 100% - 2.5rem);
+    --ease:cubic-bezier(.16,1,.3,1);
+    --shadow-frame:0 1px 0 var(--line), 0 30px 60px -30px #3a2a1655;
+    --z-bar:30; --z-header:20;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:76px}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{width:var(--wrap);margin-inline:auto}
+  .eyebrow{font:600 .74rem/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  h1,h2,h3,h4{font-family:var(--serif);font-weight:400;letter-spacing:-.015em;line-height:1.08;text-wrap:balance}
+  h2{font-size:clamp(2rem,5vw,3.3rem)}
+  h2 em{font-style:italic;color:var(--ultra)}
+  p{text-wrap:pretty}
+  .ms{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-size:1.2em;line-height:1;display:inline-block;width:1em;overflow:hidden;-webkit-font-feature-settings:"liga";font-feature-settings:"liga"}
+  .sample{display:inline-block;font:500 .7rem/1 var(--sans);letter-spacing:.06em;color:var(--muted);border:1px dashed var(--chip-line);border-radius:3px;padding:.18rem .35rem;vertical-align:middle}
+  :focus-visible{outline:2px solid var(--ultra);outline-offset:3px;border-radius:2px}
+  .skip{position:absolute;left:1rem;top:-3rem;background:var(--ink);color:var(--paper);padding:.6rem 1rem;z-index:40;border-radius:4px}
+  .skip:focus{top:.6rem}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font:600 .95rem/1 var(--sans);padding:.85rem 1.25rem;border-radius:999px;text-decoration:none;border:1.5px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;white-space:nowrap;
+    transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),transform .15s var(--ease)}
+  .btn:active{transform:translateY(1px)}
+  .btn-ink{background:var(--ink);color:var(--paper)}
+  .btn-ink:hover{background:var(--ultra);border-color:var(--ultra)}
+  .btn-ghost:hover{background:var(--ink);color:var(--paper)}
+  .btn-sm{padding:.6rem .95rem;font-size:.86rem}
+  section{padding:clamp(4rem,9vw,7rem) 0}
+  .rule{border:0;border-top:1px solid var(--line)}
+
+  /* header */
+  header{position:sticky;top:0;z-index:var(--z-header);background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:68px}
+  .logo{display:flex;align-items:baseline;gap:.7rem;text-decoration:none}
+  .logo b{font:600 1.85rem/1 var(--serif);letter-spacing:.02em}
+  .logo span{font:500 .68rem/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  #nav ul{display:flex;gap:2rem;list-style:none}
+  #nav a{text-decoration:none;font-weight:500;font-size:.95rem;position:relative}
+  #nav a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1.5px;background:var(--ultra);transform:scaleX(0);transform-origin:left;transition:transform .25s var(--ease)}
+  #nav a:hover::after{transform:scaleX(1)}
+  .burger{display:none;background:none;border:0;width:44px;height:44px;cursor:pointer;border-radius:6px}
+  .burger i{display:block;height:1.5px;background:var(--ink);margin:6px 11px;transition:transform .25s var(--ease),opacity .2s}
+  .burger[aria-expanded="true"] i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+  .burger[aria-expanded="true"] i:nth-child(2){opacity:0}
+  .burger[aria-expanded="true"] i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+  @media(max-width:860px){
+    .bar{height:60px}
+    html{scroll-padding-top:68px}
+    #nav{position:fixed;inset:60px 0 auto 0;background:var(--paper);border-bottom:1px solid var(--line);transform:translateY(-8px);opacity:0;visibility:hidden;
+      transition:transform .25s var(--ease),opacity .2s var(--ease),visibility 0s linear .25s}
+    #nav.open{transform:none;opacity:1;visibility:visible;transition:transform .25s var(--ease),opacity .2s var(--ease),visibility 0s}
+    #nav ul{flex-direction:column;gap:0;padding:.25rem 1.25rem 1.25rem}
+    #nav li a{display:block;padding:.85rem 0;border-bottom:1px solid var(--line);font:400 1.45rem var(--serif)}
+    #nav a::after{display:none}
+    .bar > .btn{display:none}
+    .burger{display:block}
+  }
+
+  /* hero */
+  .hero{padding:clamp(1.25rem,5vw,4.5rem) 0 clamp(2.5rem,6vw,5rem)}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(2rem,5vw,5rem);align-items:center}
+  .status{display:flex;align-items:center;gap:.55rem;margin-bottom:1.1rem;font-size:.88rem;font-weight:500}
+  .status i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--open);box-shadow:0 0 0 4px #2F7A4B22}
+  .status.is-closed i{background:var(--madder);box-shadow:0 0 0 4px #A8432F22}
+  .hero-title{display:flex;align-items:flex-start;gap:1rem}
+  .hero h1{font-size:clamp(2.6rem,5.6vw,5rem);font-weight:300;line-height:1.04}
+  .hero h1 em{font-style:italic;font-weight:400;color:var(--ultra)}
+  .hero .lead{max-width:30rem;margin:1.2rem 0 1.6rem;font-size:1.1rem;color:var(--muted)}
+  .mini-frame{display:none}
+  .frame{background:#fff;padding:clamp(14px,2.2vw,24px);box-shadow:var(--shadow-frame)}
+  .canvas{aspect-ratio:4/5;position:relative;overflow:hidden;
+    background:
+      radial-gradient(60% 45% at 30% 30%, #C8923A 0 38%, transparent 39%),
+      radial-gradient(40% 30% at 72% 62%, #A8432F 0 45%, transparent 46%),
+      radial-gradient(70% 50% at 60% 105%, #2B3A8C 0 55%, transparent 56%),
+      linear-gradient(160deg,#E9DFCB,#D8C9AE)}
+  .canvas::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff10 0 2px,transparent 2px 7px);mix-blend-mode:overlay}
+  .label{margin-top:.8rem;font-size:.8rem;color:var(--muted);line-height:1.4}
+  .label em{display:block;font:italic 400 1rem/1.3 var(--serif);color:var(--ink)}
+
+  /* today card */
+  .today{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1.1rem 1.2rem 1rem;max-width:32rem;box-shadow:0 18px 40px -30px #3a2a1660;margin-bottom:1.2rem}
+  .today-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:1.5px solid var(--ink);padding-bottom:.5rem;margin-bottom:.6rem}
+  .today-head h2{font:italic 400 1.35rem/1.1 var(--serif)}
+  .today-head span{font-size:.82rem;color:var(--muted);font-weight:500;white-space:nowrap}
+  .today dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem .9rem;font-size:.95rem;line-height:1.35}
+  .today dt{font:600 .72rem/1.6 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:.1rem}
+  .today dd b{font-weight:600}
+  .today .pr{font:500 1rem var(--serif);white-space:nowrap;margin-left:.35rem}
+  .today-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:.85rem;padding-top:.75rem;border-top:1px solid var(--line)}
+  .today-foot span{font-size:.88rem;color:var(--muted)}
+  .today-foot span b{font:500 1.05rem var(--serif);color:var(--ink)}
+  .text-link{display:inline-flex;align-items:center;gap:.25rem;font-weight:600;color:var(--ultra);text-decoration:none;font-size:.95rem;padding:.35rem 0}
+  .text-link:hover{text-decoration:underline;text-underline-offset:3px}
+  .hero .actions{display:flex;flex-wrap:wrap;gap:.7rem}
+
+  @media(max-width:860px){
+    .hero-grid{grid-template-columns:1fr}
+    .hero figure.big{display:none}
+    .hero h1{font-size:clamp(2.2rem,10vw,3.2rem)}
+    .mini-frame{display:block;flex:none;width:88px;background:#fff;padding:6px;box-shadow:var(--shadow-frame);transform:rotate(2deg);margin-top:.35rem}
+    .mini-frame .canvas{aspect-ratio:4/5}
+    .hero .lead{display:none}
+    .today{margin-top:1.1rem}
+  }
+
+  /* menu */
+  .menu-head{margin-bottom:2rem;max-width:40rem}
+  .menu-head h2{margin:.7rem 0 .8rem}
+  .menu-head p{color:var(--muted)}
+  .menu-head p a{color:var(--ultra);font-weight:600;text-underline-offset:3px}
+  .tabs-row{display:flex;align-items:center;gap:.35rem;margin-bottom:2.2rem}
+  .tabs{position:relative;display:flex;gap:.35rem;overflow-x:auto;scrollbar-width:none;padding:3px;min-width:0}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:.5rem .95rem;font:500 .92rem var(--sans);cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:70px;min-height:48px;justify-content:center;
+    transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+  .tab small{font-size:.72rem;color:var(--muted)}
+  .tab:hover{border-color:var(--ink)}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .tab[aria-selected="true"] small{color:#E4DCCE}
+  .tab.is-today:not([aria-selected="true"]){border-color:var(--ultra);color:var(--ultra)}
+  .tab.is-today:not([aria-selected="true"]) small{color:var(--ultra)}
+  .closed-day{flex:0 0 auto;border:1.5px dashed var(--chip-line);border-radius:999px;padding:.5rem .9rem;color:var(--muted);font-size:.92rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;min-width:70px;min-height:48px;justify-content:center}
+  @media(max-width:599px){.tab,.closed-day{min-width:58px;padding:.45rem .7rem}}
+  .closed-day s{text-decoration-thickness:1px}
+  .closed-day small{font-size:.72rem}
+
+  .menu-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:clamp(2rem,5vw,4.5rem);align-items:start}
+  @media(max-width:900px){.menu-grid{grid-template-columns:1fr}}
+  [role="tabpanel"]{animation:fade .3s var(--ease)}
+  [role="tabpanel"][hidden]{display:none}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .panel-note{font-size:.85rem;color:var(--muted);margin:-1rem 0 1.6rem}
+  .course{margin-bottom:2.6rem}
+  .course-title{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border-bottom:1.5px solid var(--ink);padding-bottom:.55rem;margin-bottom:.3rem}
+  .course-title h3{font-size:1.7rem;font-style:italic}
+  .course-title .meta-r{display:flex;align-items:baseline;gap:.9rem;font-size:.8rem;color:var(--muted);font-weight:500;white-space:nowrap}
+  .al-link{display:inline-flex;align-items:center;gap:.2rem;color:var(--ultra);font-weight:600;text-decoration:none;font-size:.8rem;padding:.3rem 0}
+  .al-link .ms{font-size:1rem}
+  .al-link:hover{text-decoration:underline;text-underline-offset:3px}
+
+  .item{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;column-gap:.9rem;padding:.95rem 0;border-bottom:1px solid var(--line);align-items:start}
+  .item.has-photo{grid-template-columns:56px minmax(0,1fr) auto}
+  .no{min-width:2.6rem;font:400 1.1rem/1.3 var(--serif);color:var(--ultra);font-variant-numeric:lining-nums tabular-nums}
+  .no-sm{display:block;font:500 .78rem/1 var(--serif);color:var(--ultra);margin-bottom:.3rem;letter-spacing:.02em}
+  .has-photo .price,.has-photo .leader{margin-top:1.08rem}
+  .name{font-weight:500;font-size:1.02rem;line-height:1.35}
+  .meta{display:block;font-weight:400;font-size:.84rem;color:var(--muted);margin-top:.25rem}
+  .al{display:inline-block;margin-left:.4rem;padding:.05rem .4rem;background:var(--paper-2);border:1px solid var(--chip-line);border-radius:4px;font-size:.74rem;letter-spacing:.03em;color:var(--ink);cursor:help}
+  .leader{display:none}
+  .price{font:500 1.1rem/1.3 var(--serif);white-space:nowrap;text-align:right;font-variant-numeric:lining-nums tabular-nums}
+  @media(min-width:600px){
+    .item{grid-template-columns:2.6rem minmax(0,max-content) minmax(1.5rem,1fr) auto}
+    .item.has-photo{grid-template-columns:72px minmax(0,max-content) minmax(1.5rem,1fr) auto}
+    .leader{display:block;height:1.05em;border-bottom:1.5px dotted var(--chip-line);margin:0 .5rem 0 .6rem}
+    .item{column-gap:0}
+    .item > :first-child{margin-right:.9rem}
+  }
+
+  /* photo slots: white mat like paintings */
+  .mat{background:#fff;padding:3px;box-shadow:0 1px 0 var(--line),0 10px 20px -14px #3a2a1680}
+  .ph{display:block;position:relative;overflow:hidden;filter:saturate(.95) contrast(1.03)}
+  .thumb{display:block;width:56px}
+  .thumb .ph{aspect-ratio:1}
+  @media(min-width:600px){.thumb{width:72px}}
+  .thumb .ph span{position:absolute;inset:auto 0 3px 0;text-align:center;font-size:.58rem;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px #0006}
+  .t1{background:radial-gradient(circle at 35% 40%,#8a4b2a,#5a2c17 60%,#c9a46a)}
+  .t2{background:radial-gradient(circle at 60% 40%,#e3b564,#b87a33 55%,#efe2c2)}
+  .t3{background:radial-gradient(circle at 45% 50%,#9c3a22,#6a2311 55%,#e6cf9e)}
+  .t4{background:radial-gradient(circle at 50% 45%,#d9a441,#8c5a24 60%,#f0e5cc)}
+  .feature{margin:1rem 0 .6rem}
+  .feature .mat{padding:clamp(6px,1.2vw,12px)}
+  .feature .ph{aspect-ratio:3/2;max-height:300px;width:100%;background:radial-gradient(70% 70% at 40% 45%,#9c3a22,#5b200f 55%,#d8c19a 56%,#efe5d1)}
+  .feature .label{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+  .feature .label em{display:inline}
+  .feature .label b{font:500 1rem var(--serif);color:var(--ink);white-space:nowrap}
+  .ph-cap{font-size:.74rem;color:var(--muted)}
+  @media(max-width:599px){.feature .ph{max-height:220px;width:100%}}
+
+  /* aside */
+  .side-block{margin-bottom:2rem}
+  .side-card{background:var(--paper-2);border-radius:6px;padding:1.3rem 1.4rem;margin-bottom:1.1rem}
+  .side-card h4{font:400 1.3rem var(--serif);margin-bottom:.5rem}
+  .hours{list-style:none;font-size:.95rem}
+  .hours li{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0}
+  .hours li.is-today{font-weight:600}
+  .hours li.is-today span:first-child::after{content:" (dnes)";font-weight:400;color:var(--muted)}
+  .hours-note{font-size:.84rem;color:var(--muted);margin-top:.5rem}
+  .delivery{background:var(--ultra);color:#fff}
+  .delivery .eyebrow-dark{font:600 .74rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#DCE0F5}
+  .delivery .big{font:400 1.9rem/1.1 var(--serif);margin:.5rem 0}
+  .delivery a{text-decoration:none}
+  .delivery a:hover{text-decoration:underline;text-underline-offset:4px}
+  .delivery p{color:#E6E8F6;font-size:.92rem}
+  .delivery .state{display:inline-block;margin-top:.7rem;font-size:.84rem;font-weight:600;background:#ffffff1f;border-radius:4px;padding:.3rem .55rem}
+  .delivery :focus-visible{outline-color:#fff}
+  .a4{display:grid;grid-template-columns:84px 1fr;gap:1.1rem;align-items:center}
+  .sheet{aspect-ratio:1/1.414;background:#fff;box-shadow:0 10px 24px -12px #3a2a1680;padding:9px;display:flex;flex-direction:column;gap:4px}
+  .sheet i{display:block;height:3px;background:var(--line);border-radius:2px}
+  .sheet i:first-child{height:7px;width:60%;background:var(--ink);margin:2px auto 5px}
+  .sheet i:nth-child(4n){width:70%}
+  .a4 p{font-size:.88rem;color:var(--muted);margin-bottom:.8rem}
+  details.legend summary{cursor:pointer;font-weight:600;font-size:.95rem;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+  details.legend summary::-webkit-details-marker{display:none}
+  details.legend summary::after{content:"+";font:400 1.4rem/1 var(--serif)}
+  details.legend[open] summary::after{content:"\2212"}
+  .legend ol{margin-top:.9rem;columns:2;column-gap:1.2rem;font-size:.85rem;color:var(--muted);padding-left:1.3rem}
+  .legend li{margin-bottom:.25rem;break-inside:avoid}
+  .legend.flash{animation:flash 1.2s var(--ease)}
+  @keyframes flash{0%{box-shadow:0 0 0 3px var(--ultra)}100%{box-shadow:0 0 0 0 transparent}}
+  .drinks{font-size:.88rem;color:var(--muted);margin-top:.8rem}
+
+  /* events (dark section kept from base) */
+  .events{background:var(--ink);color:var(--paper)}
+  .events .eyebrow{color:var(--on-dark-muted)}
+  .events h2{margin-top:.7rem}
+  .events h2 em{color:var(--ochre)}
+  .events :focus-visible{outline-color:var(--ochre)}
+  .ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,6vw,5rem);margin-top:2.6rem;align-items:start}
+  @media(max-width:900px){.ev-grid{grid-template-columns:1fr}}
+  .stat{display:flex;gap:2.5rem;flex-wrap:wrap;margin:0 0 2.2rem}
+  .stat b{display:block;font:300 3.4rem/1 var(--serif);color:var(--ochre)}
+  .stat span{font-size:.88rem;color:var(--on-dark)}
+  .ev-list{list-style:none;border-top:1px solid var(--dark-line)}
+  .ev-list li{display:grid;grid-template-columns:minmax(9rem,auto) 1fr;gap:1rem;padding:.95rem 0;border-bottom:1px solid var(--dark-line)}
+  .ev-list li span:last-child{color:var(--on-dark-muted);font-size:.92rem;text-align:right}
+  .parking{margin-top:1.4rem;color:var(--on-dark);font-size:.92rem}
+  .upcoming{margin-top:2.6rem}
+  .upcoming h3{font:italic 400 1.4rem var(--serif);margin-bottom:1rem;display:flex;align-items:center;gap:.7rem}
+  .upcoming .sample{color:var(--on-dark-muted);border-color:#ffffff40}
+  .up-list{list-style:none;display:grid;gap:.8rem}
+  .up{display:grid;grid-template-columns:auto 1fr;gap:1.1rem;align-items:center;border:1px solid var(--dark-line);border-radius:6px;padding:1rem 1.1rem}
+  .up .date{text-align:center;border-right:1px solid var(--dark-line);padding-right:1.1rem;min-width:4rem}
+  .up .date b{display:block;font:300 2.2rem/1 var(--serif);color:var(--ochre)}
+  .up .date span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--on-dark-muted)}
+  .up h4{font:400 1.2rem var(--serif)}
+  .up p{font-size:.88rem;color:var(--on-dark)}
+
+  .wedding{background:var(--paper);color:var(--ink);padding:clamp(1.4rem,3vw,2.2rem);border-radius:6px;position:relative}
+  .wedding :focus-visible{outline-color:var(--ultra)}
+  .wedding .tag{position:absolute;top:-13px;right:20px;background:var(--madder);color:#fff;font-size:.74rem;font-weight:600;padding:.35rem .8rem;border-radius:999px;letter-spacing:.06em}
+  .wedding h3{font-size:2rem;font-style:italic}
+  .wedding .from{font:300 2.8rem/1 var(--serif);margin:.9rem 0 .2rem}
+  .wedding .from small{font:500 .9rem var(--sans);color:var(--muted)}
+  .wedding ul{list-style:none;margin:1rem 0 1.4rem}
+  .wedding li{padding:.42rem 0 .42rem 1.4rem;border-bottom:1px dashed var(--line);position:relative;font-size:.95rem}
+  .wedding li::before{content:"";position:absolute;left:0;top:.95rem;width:7px;height:7px;border:1.5px solid var(--ultra);border-radius:50%}
+  .inquiry{border-top:1.5px solid var(--ink);padding-top:1.1rem;margin-top:.4rem}
+  .inquiry h4{font:italic 400 1.35rem var(--serif);margin-bottom:.2rem}
+  .inquiry > p{font-size:.88rem;color:var(--muted);margin-bottom:1rem}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+  @media(max-width:420px){.fields{grid-template-columns:1fr}}
+  .field{display:grid;gap:.35rem;align-content:start}
+  .field label{font-size:.84rem;font-weight:600}
+  .field input,.field select{font:400 1rem var(--sans);color:var(--ink);background:#fff;border:1.5px solid var(--chip-line);border-radius:6px;padding:.65rem .7rem;min-height:46px;width:100%;
+    transition:border-color .2s var(--ease)}
+  .field input:hover,.field select:hover{border-color:var(--muted)}
+  .field input:focus-visible,.field select:focus-visible{outline:2px solid var(--ultra);outline-offset:1px;border-color:var(--ultra)}
+  .field .err{font-size:.8rem;color:#8E3321;min-height:1.1em}
+  .field.invalid input,.field.invalid select{border-color:#8E3321}
+  .form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.4rem}
+  .form-actions .alt{font-size:.88rem;color:var(--muted)}
+  .form-actions .alt a{color:var(--ultra);font-weight:600}
+  .form-ok{font-size:.88rem;color:var(--open);margin-top:.6rem;font-weight:500}
+
+  /* gallery */
+  .gal-head{max-width:40rem;margin-bottom:2.6rem}
+  .gal-head h2{margin-bottom:.9rem}
+  .gal-head p{color:var(--muted)}
+  .gal-head p a{color:var(--ultra);font-weight:600;text-underline-offset:3px}
+  .wall{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(1rem,2vw,1.6rem);align-items:end}
+  .wall .frame{padding:clamp(8px,1.4vw,16px)}
+  .wall figure{margin:0}
+  .p1{grid-column:span 5}.p2{grid-column:span 3}.p3{grid-column:span 4}
+  .p4{grid-column:span 4}.p5{grid-column:span 8}
+  @media(max-width:700px){.p1,.p4,.p5{grid-column:span 12}.p2,.p3{grid-column:span 6}}
+  .art{position:relative;overflow:hidden}
+  .a-1{aspect-ratio:4/5;background:radial-gradient(50% 40% at 50% 35%,#2B3A8C 0 50%,transparent 51%),radial-gradient(80% 40% at 50% 100%,#C8923A 0 60%,transparent 61%),#E7DCC7}
+  .a-2{aspect-ratio:3/4;background:linear-gradient(180deg,#A8432F 0 38%,#E7DCC7 38% 41%,#1F1B16 41% 62%,#C8923A 62%)}
+  .a-3{aspect-ratio:1;background:conic-gradient(from 210deg at 40% 60%,#2B3A8C,#C8923A,#A8432F,#E7DCC7,#2B3A8C)}
+  .room{aspect-ratio:4/3;background:linear-gradient(180deg,#d9cdb7 0 55%,#8b6a4a 55%);position:relative;border-radius:4px}
+  .room::before{content:"";position:absolute;left:12%;top:16%;width:22%;height:26%;background:#2B3A8C;box-shadow:16vw 0 0 -2px #A8432F}
+  .room.wide{aspect-ratio:16/7}
+  .wall-note{margin-top:1.4rem;font-size:.84rem;color:var(--muted)}
+
+  /* contact */
+  .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,4rem);align-items:start}
+  @media(max-width:860px){.contact-grid{grid-template-columns:1fr}}
+  .info dl{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem 1.5rem;margin-top:2rem}
+  @media(max-width:420px){.info dl{grid-template-columns:1fr;gap:.2rem}.info dd{margin-bottom:.9rem}}
+  .info dt{font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:.3rem}
+  .info dd{font:400 1.25rem/1.35 var(--serif)}
+  .info dd a{text-decoration:none}
+  .info dd a:hover{color:var(--ultra);text-decoration:underline;text-underline-offset:4px}
+  .info dd .ms{font-size:1rem;color:var(--ultra);vertical-align:-1px}
+  .map-wrap{display:grid;gap:.9rem}
+  .map{display:block;min-height:320px;border-radius:6px;position:relative;overflow:hidden;text-decoration:none;
+    background:linear-gradient(90deg,transparent 48%,#fff 48% 52%,transparent 52%),linear-gradient(0deg,transparent 46%,#fff 46% 50%,transparent 50%),
+    linear-gradient(32deg,transparent 60%,#fffb 60% 62%,transparent 62%),#E2D8C6;
+    transition:filter .2s var(--ease)}
+  .map:hover{filter:brightness(.97)}
+  .map .pin{position:absolute;left:50%;top:48%;transform:translate(-50%,-100%);background:var(--madder);color:#fff;font-size:.8rem;font-weight:600;padding:.45rem .8rem;border-radius:999px}
+  .map .pin::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--madder);border-bottom:0}
+  .map-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+
+  footer{border-top:1px solid var(--line);padding:2rem 0 2.5rem;font-size:.86rem;color:var(--muted)}
+  footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+  footer nav{display:flex;gap:1.2rem;flex-wrap:wrap}
+  footer a{text-decoration:none}
+  footer a:hover{color:var(--ultra)}
+
+  /* mobile sticky bar */
+  .mbar{display:none}
+  @media(max-width:860px){
+    .mbar{display:flex;gap:.5rem;position:fixed;left:1rem;right:1rem;bottom:max(1rem, env(safe-area-inset-bottom));z-index:var(--z-bar)}
+    .mbar .btn{box-shadow:0 10px 30px -10px #1F1B1688}
+    .mbar .grow{flex:1}
+    .mbar .call{width:52px;padding:0;height:50px;background:var(--paper);border-color:var(--ink)}
+    .mbar .grow{height:50px}
+    body{padding-bottom:5.5rem}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#menu">Preskočiť na denné menu</a>
+
+<header>
+  <div class="wrap bar">
+    <a href="#top" class="logo" aria-label="AXA, úvod"><b>AXA</b><span>Reštaurácia<br>Topoľčany</span></a>
+    <nav id="nav" aria-label="Hlavná navigácia"><ul>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#akcie">Oslavy</a></li>
+      <li><a href="#galeria">Galéria</a></li>
+      <li><a href="#kontakt">Kontakt</a></li>
+    </ul></nav>
+    <a class="btn btn-ink btn-sm" href="tel:+421385322063"><span class="ms" aria-hidden="true">call</span>038 / 532 20 63</a>
+    <button class="burger" type="button" aria-label="Otvoriť menu" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="status" id="status" role="status"><i aria-hidden="true"></i><span>Otvorené do 15:00</span></p>
+        <div class="hero-title">
+          <h1 id="hero-h">Miesto výborného <em>jedla</em> a&nbsp;umenia</h1>
+          <div class="mini-frame" aria-hidden="true"><div class="canvas"></div></div>
+        </div>
+        <p class="lead">Obedové menu, raňajky na námestí a oslavy pod obrazmi Ivett Axamitovej.</p>
+
+        <article class="today" aria-labelledby="today-h">
+          <div class="today-head"><h2 id="today-h">Dnes</h2><span id="today-date">Piatok 18.12.</span></div>
+          <dl>
+            <dt>Polievky</dt>
+            <dd>Hovädzia s cestovinou, fazuľková kyslá, domáca kapustnica</dd>
+            <dt>Obed</dt>
+            <dd><b>Hovädzie filé na lesných hubách, tarhoňa</b><span class="pr">8,90 €</span></dd>
+          </dl>
+          <div class="today-foot">
+            <span>7 hlavných jedál od <b>6,90 €</b></span>
+            <a class="text-link" href="#menu">Dnešné menu<span class="ms" aria-hidden="true">arrow_downward</span></a>
+          </div>
+        </article>
+
+        <div class="actions">
+          <a class="btn btn-ghost" href="#akcie">Oslavy a svadby</a>
+        </div>
+      </div>
+      <figure class="big">
+        <div class="frame"><div class="canvas" role="img" aria-label="Obraz Ivett Axamitovej, Námestie v lete (ilustračný zástupný obrázok)"></div></div>
+        <figcaption class="label"><em>Námestie v lete</em>Ivett Axamitová, olej na plátne <span class="sample">ukážka</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="menu" aria-labelledby="menu-h">
+    <div class="wrap">
+      <div class="menu-head">
+        <p class="eyebrow">Týždeň 14.-19. decembra</p>
+        <h2 id="menu-h">Denné <em>menu</em></h2>
+        <p>Polievky a hlavné jedlá sa menia každý deň. <a href="https://www.facebook.com/p/Restaurant-AXA-100089587124699/" target="_blank" rel="noopener">Menu aj na Facebooku</a></p>
+      </div>
+
+      <div class="tabs-row">
+        <div class="tabs" role="tablist" aria-label="Deň v týždni" id="tabs">
+          <button class="tab" role="tab" type="button" id="tab-po" data-day="po" aria-controls="panel-po" aria-selected="false" tabindex="-1">Po<small>14.12.</small></button>
+          <button class="tab" role="tab" type="button" id="tab-ut" data-day="ut" aria-controls="panel-ut" aria-selected="false" tabindex="-1">Ut<small>15.12.</small></button>
+          <button class="tab" role="tab" type="button" id="tab-st" data-day="st" aria-controls="panel-st" aria-selected="false" tabindex="-1">St<small>16.12.</small></button>
+          <button class="tab" role="tab" type="button" id="tab-stv" data-day="stv" aria-controls="panel-stv" aria-selected="false" tabindex="-1">Št<small>17.12.</small></button>
+          <button class="tab is-today" role="tab" type="button" id="tab-pi" data-day="pi" aria-controls="panel-pi" aria-selected="true" tabindex="0">Pi<small>dnes</small></button>
+          <button class="tab" role="tab" type="button" id="tab-so" data-day="so" aria-controls="panel-so" aria-selected="false" tabindex="-1">So<small>19.12.</small></button>
+        </div>
+        <span class="closed-day" aria-label="Nedeľa zatvorené"><s>Ne</s><small>zatvorené</small></span>
+      </div>
+
+      <div class="menu-grid">
+        <div id="panels">
+          <!-- Friday: real data, static for no-JS. Other days are rendered from DAYS in the script. -->
+          <div role="tabpanel" id="panel-pi" aria-labelledby="tab-pi" tabindex="0">
+            <div class="course">
+              <div class="course-title"><h3>Polievky</h3><span class="meta-r">Piatok 18.12.</span></div>
+              <div class="item"><span class="no">P1</span><p class="name">Hovädzia s cestovinou<span class="meta">0,25 l <span class="al">1,3,9</span></span></p><span class="leader"></span><span class="price">1,90 €</span></div>
+              <div class="item"><span class="no">P2</span><p class="name">Fazuľková kyslá<span class="meta">0,25 l <span class="al">1,7</span></span></p><span class="leader"></span><span class="price">2,10 €</span></div>
+              <div class="item has-photo"><span class="thumb mat"><span class="ph t3" role="img" aria-label="foto: domáca kapustnica"><span>foto</span></span></span><p class="name"><span class="no-sm">P3</span>Domáca kapustnica, chlieb<span class="meta">0,35 l <span class="al">1</span></span></p><span class="leader"></span><span class="price">4,90 €</span></div>
+            </div>
+
+            <div class="course">
+              <div class="course-title"><h3>Hlavné jedlá</h3><span class="meta-r">od 11:00 <a class="al-link" href="#alergeny" data-open-legend>Alergény <span class="ms" aria-hidden="true">info</span></a></span></div>
+              <figure class="feature">
+                <div class="mat"><div class="ph" role="img" aria-label="foto: Maďarský guľáš, parené knedle"></div></div>
+                <figcaption class="label"><span><span class="ph-cap">Jedlo dňa, foto: </span><em>Č. 5 Maďarský guľáš, parené knedle</em></span><b>9,90 €</b></figcaption>
+              </figure>
+              <div class="item has-photo"><span class="thumb mat"><span class="ph t1" role="img" aria-label="foto: hovädzie filé"><span>foto</span></span></span><p class="name"><span class="no-sm">1</span>Hovädzie filé na lesných hubách, tarhoňa<span class="meta">120 g <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">8,90 €</span></div>
+              <div class="item has-photo"><span class="thumb mat"><span class="ph t2" role="img" aria-label="foto: vyprážaná treska"><span>foto</span></span></span><p class="name"><span class="no-sm">2</span>Vyprážaná aljašská treska, majonézový šalát<span class="meta">150 g <span class="al">1,3,4,10</span></span></p><span class="leader"></span><span class="price">8,90 €</span></div>
+              <div class="item"><span class="no">3</span><p class="name">Čerešňovka s tvarohom a broskyňami<span class="meta">400 g <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">6,90 €</span></div>
+              <div class="item"><span class="no">4</span><p class="name">Listový šalát s prosciuttom<span class="meta">300 g <span class="al">7,10</span></span></p><span class="leader"></span><span class="price">10,90 €</span></div>
+              <div class="item"><span class="no">5</span><p class="name">Maďarský guľáš, parené knedle<span class="meta">150 g <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">9,90 €</span></div>
+              <div class="item"><span class="no">6</span><p class="name">Čiernohorský bravčový rezeň, dusená ryža, miešaná kapusta<span class="meta">150 g <span class="al">1,3,7,10</span></span></p><span class="leader"></span><span class="price">8,50 €</span></div>
+              <div class="item"><span class="no">7</span><p class="name">Kurací steak na cheddarovej omáčke, americké zemiaky<span class="meta">200 g <span class="al">7</span></span></p><span class="leader"></span><span class="price">10,90 €</span></div>
+            </div>
+          </div>
+
+          <div class="course" id="stala">
+            <div class="course-title"><h3>Stála ponuka</h3><span class="meta-r">celý týždeň</span></div>
+            <div class="item"><span class="no">S1</span><p class="name">Domáci parížsky šalát<span class="meta">100 g</span></p><span class="leader"></span><span class="price">1,00 €</span></div>
+            <div class="item"><span class="no">S2</span><p class="name">Domáci feferónový šalát<span class="meta">100 g</span></p><span class="leader"></span><span class="price">0,85 €</span></div>
+            <div class="item"><span class="no">S3</span><p class="name">Zemiaková placka<span class="meta">1 ks</span></p><span class="leader"></span><span class="price">1,50 €</span></div>
+            <div class="item"><span class="no">S4</span><p class="name">Domáca parená knedľa<span class="meta">celá</span></p><span class="leader"></span><span class="price">3,00 €</span></div>
+          </div>
+        </div>
+
+        <aside aria-label="Raňajky a informácie">
+          <div class="course">
+            <div class="course-title"><h3>Raňajky</h3><span class="meta-r">8:00-10:30</span></div>
+            <div class="item"><span class="no">R1</span><p class="name">Parížske vajíčko, 1 ks pečivo<span class="meta">200 g <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">2,90 €</span></div>
+            <div class="item"><span class="no">R2</span><p class="name">Praženica z 3 vajec, pečivo<span class="meta">150 g <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">3,20 €</span></div>
+            <div class="item"><span class="no">R3</span><p class="name">Šunková omeleta, pečivo<span class="meta">200 g <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">3,50 €</span></div>
+            <div class="item has-photo"><span class="thumb mat"><span class="ph t4" role="img" aria-label="foto: lievance"><span>foto</span></span></span><p class="name"><span class="no-sm">R4</span>Lievance s tvarohom a džemom<span class="meta">3 ks <span class="al">1,3,7</span></span></p><span class="leader"></span><span class="price">4,60 €</span></div>
+            <p class="drinks">K raňajkám: káva, čaj, džús, mlieko.</p>
+          </div>
+
+          <div class="side-card">
+            <h4>Otváracie hodiny</h4>
+            <ul class="hours" id="hours">
+              <li data-days="1,2,3,4,5"><span>Po-Pi</span><span>7:30-15:00</span></li>
+              <li data-days="6"><span>Sobota</span><span>8:00-14:00</span></li>
+              <li data-days="0"><span>Nedeľa</span><span>zatvorené</span></li>
+            </ul>
+            <p class="hours-note">Obed od 11:00. Raňajky do 10:30.</p>
+          </div>
+
+          <div class="side-card delivery">
+            <p class="eyebrow-dark">Rozvoz</p>
+            <p class="big"><a href="tel:+421385322063">038 / 532 20 63</a></p>
+            <p>Objednávky do 10:30, doprava 0,70 €.</p>
+            <span class="state" id="delivery-state">Rozvoz dnes do 10:30</span>
+          </div>
+
+          <div class="side-card a4">
+            <div class="sheet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div>
+              <h4>Menu na celý týždeň</h4>
+              <p>Tlačová verzia A4, 14.-19.12.</p>
+              <button class="btn btn-ink btn-sm" type="button" id="print"><span class="ms" aria-hidden="true">print</span>Vytlačiť</button>
+            </div>
+          </div>
+
+          <div class="side-card legend-card" id="alergeny">
+            <details class="legend">
+              <summary>Zoznam alergénov</summary>
+              <ol>
+                <li>Obilniny s lepkom</li><li>Kôrovce</li><li>Vajcia</li><li>Ryby</li><li>Arašidy</li><li>Sója</li><li>Mlieko</li>
+                <li>Orechy</li><li>Zeler</li><li>Horčica</li><li>Sezam</li><li>Oxid siričitý</li><li>Vlčí bôb</li><li>Mäkkýše</li>
+              </ol>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="akcie" class="events" aria-labelledby="ev-h">
+    <div class="wrap">
+      <p class="eyebrow">Oslavy a akcie</p>
+      <h2 id="ev-h">Oslávte to <em>medzi obrazmi</em></h2>
+      <div class="ev-grid">
+        <div>
+          <div class="stat">
+            <div><b>95</b><span>miest v uzavretej<br>spoločnosti</span></div>
+            <div><b>0 €</b><span>prenájom sály<br>pri svadbe</span></div>
+          </div>
+          <ul class="ev-list">
+            <li><span>Rodinné oslavy</span><span>narodeniny, krstiny, jubileá</span></li>
+            <li><span>Firemné akcie</span><span>večierky, porady, recepcie</span></li>
+            <li><span>Svadby</span><span>tanečný parket, výzdoba</span></li>
+            <li><span>Catering a párty servis</span><span>studené a ovocné misy, švédske stoly, pečené špeciality</span></li>
+          </ul>
+          <p class="parking">Veľké parkovisko priamo pri reštaurácii.</p>
+
+          <div class="upcoming" id="upcoming">
+            <h3>Pripravujeme <span class="sample">ukážka</span></h3>
+            <ul class="up-list">
+              <li class="up"><div class="date"><b>31</b><span>dec</span></div><div><h4>Silvestrovský večer</h4><p>Večera o piatich chodoch, hudba a polnočný prípitok. Rezervácie do 27.12.</p></div></li>
+              <li class="up"><div class="date"><b>14</b><span>feb</span></div><div><h4>Valentínske menu</h4><p>Degustačné menu pre dvoch pod obrazmi Ivett Axamitovej.</p></div></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="wedding on-paper">
+          <span class="tag">SVADOBNÝ BALÍČEK</span>
+          <h3>Svadba v AXA</h3>
+          <p class="from">80 € <small>/ osoba</small></p>
+          <ul>
+            <li>Predjedlo, polievka, hlavné jedlo</li>
+            <li>Švédske stoly</li>
+            <li>Biele návleky na stoličky</li>
+            <li>Prenájom sály zdarma</li>
+          </ul>
+
+          <form class="inquiry" id="inquiry" novalidate>
+            <h4>Nezáväzný dopyt</h4>
+            <p>Vyplňte štyri údaje, otvoríme e-mail s pripraveným textom.</p>
+            <div class="fields">
+              <div class="field">
+                <label for="f-date">Dátum</label>
+                <input id="f-date" name="date" type="date" required aria-describedby="e-date">
+                <span class="err" id="e-date"></span>
+              </div>
+              <div class="field">
+                <label for="f-guests">Počet hostí</label>
+                <input id="f-guests" name="guests" type="number" inputmode="numeric" min="1" max="95" required aria-describedby="e-guests">
+                <span class="err" id="e-guests"></span>
+              </div>
+              <div class="field">
+                <label for="f-type">Typ akcie</label>
+                <select id="f-type" name="type" required aria-describedby="e-type">
+                  <option value="">Vyberte</option>
+                  <option>Svadba</option><option>Rodinná oslava</option><option>Firemná akcia</option><option>Catering</option>
+                </select>
+                <span class="err" id="e-type"></span>
+              </div>
+              <div class="field">
+                <label for="f-phone">Telefón</label>
+                <input id="f-phone" name="phone" type="tel" autocomplete="tel" required aria-describedby="e-phone">
+                <span class="err" id="e-phone"></span>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-ink" type="submit">Poslať dopyt</button>
+              <span class="alt">alebo <a href="tel:+421385322063">038 / 532 20 63</a></span>
+            </div>
+            <p class="form-ok" id="form-ok" hidden>Otvárame váš e-mail s pripraveným dopytom.</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="galeria" aria-labelledby="gal-h">
+    <div class="wrap">
+      <div class="gal-head">
+        <h2 id="gal-h">Obedujete <em>v galérii</em></h2>
+        <p>Steny reštaurácie zdobia obrazy slovenskej maliarky Ivett Axamitovej. Viac jej tvorby nájdete na <a href="https://www.axamitova.sk" target="_blank" rel="noopener">axamitova.sk</a>.</p>
+      </div>
+      <div class="wall">
+        <figure class="p1"><div class="frame"><div class="art a-1" role="img" aria-label="Obraz: Modrá hodina"></div></div><figcaption class="label"><em>Modrá hodina</em>olej na plátne, 80 × 100 cm</figcaption></figure>
+        <figure class="p2"><div class="frame"><div class="art a-2" role="img" aria-label="Obraz: Vrstvy"></div></div><figcaption class="label"><em>Vrstvy</em>akryl, 60 × 80 cm</figcaption></figure>
+        <figure class="p3"><div class="frame"><div class="art a-3" role="img" aria-label="Obraz: Vír"></div></div><figcaption class="label"><em>Vír</em>olej na plátne, 70 × 70 cm</figcaption></figure>
+        <figure class="p4"><div class="room" role="img" aria-label="foto: interiér, salónik"></div><figcaption class="label">foto: interiér, salónik</figcaption></figure>
+        <figure class="p5"><div class="room wide" role="img" aria-label="foto: hlavná sála pre 95 hostí"></div><figcaption class="label">foto: hlavná sála, 95 miest</figcaption></figure>
+      </div>
+      <p class="wall-note">Názvy a rozmery diel: <span class="sample">ukážka</span></p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section id="kontakt" aria-labelledby="kontakt-h">
+    <div class="wrap contact-grid">
+      <div class="info">
+        <h2 id="kontakt-h">Nájdete nás <em>na námestí</em></h2>
+        <dl>
+          <dt>Adresa</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=N%C3%A1mestie%20%C4%BDudov%C3%ADta%20%C5%A0t%C3%BAra%2018%2C%20Topo%C4%BE%C4%8Dany" target="_blank" rel="noopener">Námestie Ľudovíta Štúra 18<br>955 01 Topoľčany</a></dd>
+          <dt>Telefón</dt><dd><a href="tel:+421385322063">038 / 532 20 63</a></dd>
+          <dt>E-mail</dt><dd><a href="mailto:restaurantaxa@gmail.com">restaurantaxa@gmail.com</a></dd>
+          <dt>Otvorené</dt><dd>Po-Pi 7:30-15:00<br>So 8:00-14:00<br>Ne zatvorené</dd>
+        </dl>
+      </div>
+      <div class="map-wrap">
+        <a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=N%C3%A1mestie%20%C4%BDudov%C3%ADta%20%C5%A0t%C3%BAra%2018%2C%20Topo%C4%BE%C4%8Dany" target="_blank" rel="noopener" aria-label="Otvoriť mapu v Google Maps"><span class="pin">AXA</span></a>
+        <div class="map-foot">
+          <span class="ph-cap">mapa: statický obrázok, otvorí Google Maps</span>
+          <a class="btn btn-ink btn-sm" href="https://www.google.com/maps/dir/?api=1&amp;destination=N%C3%A1mestie%20%C4%BDudov%C3%ADta%20%C5%A0t%C3%BAra%2018%2C%20Topo%C4%BE%C4%8Dany" target="_blank" rel="noopener"><span class="ms" aria-hidden="true">near_me</span>Navigovať</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Reštaurácia AXA Topoľčany</span>
+    <nav aria-label="Odkazy v pätičke">
+      <a href="https://www.facebook.com/p/Restaurant-AXA-100089587124699/" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://www.axamitova.sk" target="_blank" rel="noopener">Ivett Axamitová</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="mbar">
+  <a class="btn btn-ink grow" href="#menu">Dnešné menu</a>
+  <a class="btn call" href="tel:+421385322063" aria-label="Zavolať 038 / 532 20 63"><span class="ms" aria-hidden="true">call</span></a>
+</div>
+
+<script>
+  // Mockup clock. Change to test other states (month is 0-based).
+  const NOW = new Date(2026, 11, 18, 11, 20);
+
+  const HOURS = { 0: null, 1: [450, 900], 2: [450, 900], 3: [450, 900], 4: [450, 900], 5: [450, 900], 6: [480, 840] };
+  const LUNCH_FROM = 660, BREAKFAST_TO = 630, DELIVERY_CUTOFF = 630;
+  const DAY_KEYS = ['', 'po', 'ut', 'st', 'stv', 'pi', 'so'];
+  const DAY_NAMES = ['nedeľu', 'pondelok', 'utorok', 'stredu', 'štvrtok', 'piatok', 'sobotu'];
+  const ALLERGENS = ['', 'lepok', 'kôrovce', 'vajcia', 'ryby', 'arašidy', 'sója', 'mlieko', 'orechy', 'zeler', 'horčica', 'sezam', 'oxid siričitý', 'vlčí bôb', 'mäkkýše'];
+
+  // Invented data for days other than Friday (marked "ukážka" in the UI).
+  const DAYS = {
+    po: { label: 'Pondelok 14.12.', soups: [['Slepačí vývar s rezancami', '0,25 l', '1,3,9', '1,90 €'], ['Šošovicová kyslá', '0,25 l', '1,7', '2,10 €']],
+      mains: [['Bravčový perkelt, cestovina', '150 g', '1,3', '8,50 €'], ['Kurací rezeň, zemiaková kaša', '150 g', '1,3,7', '8,90 €'], ['Šúľance s makom', '350 g', '1,3,7', '6,90 €'], ['Zeleninové rizoto s parmezánom', '300 g', '7,9', '8,20 €'], ['Hovädzí guláš, chlieb', '200 g', '1', '9,50 €']] },
+    ut: { label: 'Utorok 15.12.', soups: [['Paradajková s ryžou', '0,25 l', '1', '1,90 €'], ['Gulášová', '0,25 l', '1,9', '2,30 €']],
+      mains: [['Sviečková na smotane, knedľa', '120 g', '1,3,7,9,10', '9,50 €'], ['Pečené kuracie stehno, ryža', '1 ks', '7', '8,50 €'], ['Bryndzové halušky so slaninou', '350 g', '1,3,7', '7,90 €'], ['Grilovaný losos, zelenina', '150 g', '4', '11,90 €'], ['Palacinky s tvarohom', '2 ks', '1,3,7', '6,90 €']] },
+    st: { label: 'Streda 16.12.', soups: [['Hrášková so zemiakmi', '0,25 l', '1,7', '1,90 €'], ['Kurací vývar s pečeňovými haluškami', '0,25 l', '1,3,9', '2,10 €']],
+      mains: [['Segedínsky guláš, knedľa', '150 g', '1,3,7', '8,90 €'], ['Vyprážaný syr, hranolky, tatárska', '100 g', '1,3,7,10', '8,50 €'], ['Kuracie prsia na grile, šalát', '150 g', '10', '9,90 €'], ['Lievance s čučoriedkami', '3 ks', '1,3,7', '6,90 €'], ['Pečené bravčové koleno, horčica', '400 g', '10', '11,50 €']] },
+    stv: { label: 'Štvrtok 17.12.', soups: [['Zeleninová s krupicou', '0,25 l', '1,3,9', '1,90 €'], ['Zemiaková kyslá s hubami', '0,25 l', '1,7', '2,10 €']],
+      mains: [['Moravský vrabec, kapusta, knedľa', '150 g', '1,3,7', '8,90 €'], ['Cestoviny s kuracím mäsom a špenátom', '350 g', '1,3,7', '8,50 €'], ['Pirohy s bryndzou a smotanou', '300 g', '1,3,7', '7,50 €'], ['Hovädzí burger, steakové hranolky', '180 g', '1,3,7,10,11', '10,90 €'], ['Tvarohové knedle s jahodami', '4 ks', '1,3,7', '6,90 €']] },
+    so: { label: 'Sobota 19.12.', soups: [['Hubová krémová', '0,25 l', '1,7', '2,30 €']],
+      mains: [['Pečená kačica, lokše, červená kapusta', '250 g', '1,3,7', '12,90 €'], ['Kurací rezeň, zemiakový šalát', '150 g', '1,3,7,10', '8,90 €'], ['Vyprážaný karfiol, varené zemiaky', '250 g', '1,3,7,10', '7,90 €']] }
+  };
+
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const minutes = d => d.getHours() * 60 + d.getMinutes();
+  const fmt = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+
+  function itemRow(no, [name, qty, al, price]) {
+    const row = el('div', 'item');
+    const p = el('p', 'name', name);
+    const meta = el('span', 'meta', qty + ' ');
+    meta.append(el('span', 'al', al));
+    p.append(meta);
+    row.append(el('span', 'no', no), p, el('span', 'leader'), el('span', 'price', price));
+    return row;
+  }
+
+  function course(title, right, rows) {
+    const c = el('div', 'course');
+    const head = el('div', 'course-title');
+    head.append(el('h3', null, title), el('span', 'meta-r', right));
+    c.append(head, ...rows);
+    return c;
+  }
+
+  function renderPanels() {
+    const panels = document.getElementById('panels');
+    const anchor = document.getElementById('stala');
+    Object.entries(DAYS).forEach(([key, day]) => {
+      const panel = el('div');
+      Object.assign(panel, { id: `panel-${key}`, tabIndex: 0, hidden: true });
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', `tab-${key}`);
+      const note = el('p', 'panel-note');
+      note.append(el('span', 'sample', 'ukážka'), ` Menu na ${day.label.toLowerCase()} je ilustračné.`);
+      panel.append(
+        note,
+        course('Polievky', day.label, day.soups.map((s, i) => itemRow(`P${i + 1}`, s))),
+        course('Hlavné jedlá', 'od 11:00', day.mains.map((m, i) => itemRow(String(i + 1), m)))
+      );
+      panels.insertBefore(panel, anchor);
+    });
+  }
+
+  function labelAllergens() {
+    document.querySelectorAll('.al').forEach(chip => {
+      const names = chip.textContent.split(',').map(n => `${n.trim()} ${ALLERGENS[Number(n)] || ''}`.trim());
+      const text = 'Alergény: ' + names.join(', ');
+      chip.title = text;
+      chip.setAttribute('aria-label', text);
+    });
+  }
+
+  function setupTabs(todayKey) {
+    const tablist = document.getElementById('tabs');
+    const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+    const select = (tab, focus) => {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach(tab => {
+      const isToday = tab.dataset.day === todayKey;
+      tab.classList.toggle('is-today', isToday);
+      if (isToday) tab.querySelector('small').textContent = 'dnes';
+      else if (tab.querySelector('small').textContent === 'dnes') tab.querySelector('small').textContent = '18.12.';
+      tab.addEventListener('click', () => select(tab, false));
+    });
+    tablist.addEventListener('keydown', e => {
+      const i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      select(tabs[(next + tabs.length) % tabs.length], true);
+    });
+    const start = tabs.find(t => t.dataset.day === todayKey) || tabs[0];
+    select(start, false);
+    // Centre the selected tab inside the strip only (never scroll the window).
+    const centre = () => { tablist.scrollLeft = start.offsetLeft - (tablist.clientWidth - start.offsetWidth) / 2; };
+    centre();
+    if (document.fonts) document.fonts.ready.then(centre);
+    if ('ResizeObserver' in window) new ResizeObserver(centre).observe(tablist);
+  }
+
+  function nextOpen(fromDay) {
+    for (let k = 1; k <= 7; k++) {
+      const d = (fromDay + k) % 7;
+      if (HOURS[d]) return { d, k };
+    }
+    return null;
+  }
+
+  function updateStatus() {
+    const day = NOW.getDay(), m = minutes(NOW), h = HOURS[day];
+    const status = document.getElementById('status');
+    const span = status.querySelector('span');
+    const isOpen = h && m >= h[0] && m < h[1];
+    const nxt = nextOpen(day);
+    const nextLabel = nxt.k === 1 ? 'zajtra' : `v ${DAY_NAMES[nxt.d]}`;
+    let text;
+    if (isOpen) {
+      const extra = m < BREAKFAST_TO ? `raňajky do ${fmt(BREAKFAST_TO)}` : m < LUNCH_FROM ? `obed od ${fmt(LUNCH_FROM)}` : `obed podávame od ${fmt(LUNCH_FROM)}`;
+      text = `Otvorené do ${fmt(h[1])}, ${extra}`;
+    } else if (h && m < h[0]) {
+      text = `Zatvorené, otvárame dnes o ${fmt(h[0])}`;
+    } else {
+      text = `Zatvorené, otvárame ${nextLabel} o ${fmt(HOURS[nxt.d][0])}`;
+    }
+    span.textContent = text;
+    status.classList.toggle('is-closed', !isOpen);
+
+    const del = document.getElementById('delivery-state');
+    del.textContent = h && m < DELIVERY_CUTOFF
+      ? `Dnes ešte prijímame, do ${fmt(DELIVERY_CUTOFF)}`
+      : `Rozvoz dnes už uzavretý, objednávky ${nextLabel} do ${fmt(DELIVERY_CUTOFF)}`;
+
+    document.querySelectorAll('#hours li').forEach(li => {
+      li.classList.toggle('is-today', li.dataset.days.split(',').map(Number).includes(day));
+    });
+  }
+
+  function setupNav() {
+    const nav = document.getElementById('nav'), burger = document.querySelector('.burger');
+    const set = open => {
+      nav.classList.toggle('open', open);
+      burger.setAttribute('aria-expanded', String(open));
+      burger.setAttribute('aria-label', open ? 'Zavrieť menu' : 'Otvoriť menu');
+    };
+    burger.addEventListener('click', () => set(!nav.classList.contains('open')));
+    nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => set(false)));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  }
+
+  function setupLegend() {
+    const card = document.getElementById('alergeny');
+    document.querySelectorAll('[data-open-legend]').forEach(a => a.addEventListener('click', () => {
+      card.querySelector('details').open = true;
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+    }));
+  }
+
+  function setupForm() {
+    const form = document.getElementById('inquiry');
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    form.date.min = iso(NOW);
+    const rules = {
+      date: v => !v ? 'Vyberte dátum akcie.' : v < form.date.min ? 'Dátum musí byť v budúcnosti.' : '',
+      guests: v => !v ? 'Zadajte počet hostí.' : (v < 1 || v > 95) ? 'Sála má najviac 95 miest.' : '',
+      type: v => !v ? 'Vyberte typ akcie.' : '',
+      phone: v => /^\+?[0-9 /]{9,16}$/.test(v.trim()) ? '' : 'Zadajte telefón, napríklad 0905 123 456.'
+    };
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      let firstBad = null;
+      Object.entries(rules).forEach(([name, check]) => {
+        const input = form[name], msg = check(name === 'guests' ? Number(input.value) || '' : input.value);
+        input.closest('.field').classList.toggle('invalid', !!msg);
+        input.setAttribute('aria-invalid', String(!!msg));
+        document.getElementById(`e-${name}`).textContent = msg;
+        if (msg && !firstBad) firstBad = input;
+      });
+      if (firstBad) { firstBad.focus(); return; }
+      const [y, mo, d] = form.date.value.split('-');
+      const when = `${Number(d)}.${Number(mo)}.${y}`;
+      const subject = `Dopyt: ${form.type.value}, ${when}, ${form.guests.value} hostí`;
+      const body = `Dobrý deň,\n\nmáme záujem o akciu: ${form.type.value}\nDátum: ${when}\nPočet hostí: ${form.guests.value}\nTelefón: ${form.phone.value}\n\nĎakujeme.`;
+      document.getElementById('form-ok').hidden = false;
+      window.location.href = `mailto:restaurantaxa@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    });
+  }
+
+  function hideEmptyEvents() {
+    const box = document.getElementById('upcoming');
+    if (!box.querySelector('.up-list').children.length) box.hidden = true;
+  }
+
+  renderPanels();
+  labelAllergens();
+  setupTabs(DAY_KEYS[NOW.getDay()] || 'po');
+  updateStatus();
+  setupNav();
+  setupLegend();
+  setupForm();
+  hideEmptyEvents();
+  document.getElementById('print').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>

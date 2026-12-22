@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<!--
+  AXA admin panel mockup: "Týždenné menu" editor (static, interactive, no persistence).
+  Palette: bg #F3F4F6  surface #FDFDFD  subtle #F7F8F9  hairline #E2E5E9  input border #8A919C
+           text #15181C  muted #545B66  accent (deep teal) #0B6B5D  accent hover #08574C  accent tint #E5F1EE
+           error #B42318 / #FDECEA  warning #8A5300 / #FFF4E0
+  Fonts: Geist (UI, 400/500/600/700) + Geist Mono (prices, numbers). Icons: Material Symbols Rounded (Google Fonts subset).
+  Radius rule: inputs, buttons, chips 8px; panels and dialogs 12px; nothing else.
+  Rationale:
+    1. One job dominates (typing the week's menu fast), so the editor is a plain form with real columns, Enter-to-next-row and no dashboard chrome.
+    2. Calm neutral surfaces with a single teal accent reserved for the next action (Zverejniť, add row, selected day), so the owner always sees what to press.
+    3. Everything derived (web preview, Facebook text, printable A4) is built live from the same data, so nothing has to be typed twice.
+-->
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administrácia · Reštaurácia AXA Topoľčany</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B6B5D'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='12' text-anchor='middle' fill='%23FDFDFD'%3EAXA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0,0&icon_names=add,arrow_downward,arrow_upward,block,check,check_circle,chevron_left,chevron_right,close,content_copy,delete,download,drag_indicator,error,event,image,logout,menu,more_horiz,open_in_new,photo_library,print,restaurant_menu,search,settings,undo,upload,visibility&display=block" rel="stylesheet">
+<style>
+:root {
+  --bg: #F3F4F6; --surface: #FDFDFD; --subtle: #F7F8F9; --line: #E2E5E9; --border: #8A919C;
+  --text: #15181C; --muted: #545B66; --ph: #6B7280;
+  --accent: #0B6B5D; --accent-hover: #08574C; --accent-tint: #E5F1EE; --accent-line: #8FC3B7;
+  --err: #B42318; --err-tint: #FDECEA; --warn: #8A5300; --warn-tint: #FFF4E0;
+  --r: 8px; --r-lg: 12px;
+  --shadow: 0 1px 2px rgba(21,24,28,.05), 0 6px 20px rgba(21,24,28,.06);
+  --shadow-pop: 0 4px 10px rgba(21,24,28,.08), 0 18px 48px rgba(21,24,28,.16);
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.45 var(--font); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ic { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 20px; line-height: 1; width: 1em; height: 1em; overflow: hidden; display: inline-block; flex: none; letter-spacing: 0; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; user-select: none; }
+.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.skip { position: absolute; left: 12px; top: -60px; background: var(--accent); color: #fdfdfd; padding: 10px 14px; border-radius: var(--r); z-index: 100; }
+.skip:focus { top: 12px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s, transform .1s; }
+.btn:hover { background: var(--subtle); border-color: #6F7782; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #FDFDFD; font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover { background: rgba(21,24,28,.05); color: var(--text); }
+.btn.danger { color: var(--err); }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.icon-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; background: transparent; border-radius: var(--r); color: var(--muted); }
+.icon-btn:hover { background: rgba(21,24,28,.06); color: var(--text); }
+.icon-btn[disabled] { opacity: .35; cursor: not-allowed; }
+.link-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: var(--r); border: 1px dashed var(--accent-line); background: transparent; color: var(--accent); font-weight: 600; }
+.link-add:hover { background: var(--accent-tint); border-style: solid; }
+
+/* Top bar */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); position: relative; z-index: 30; }
+.topbar-in { max-width: 1400px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.brand-mark { width: 32px; height: 32px; border-radius: var(--r); background: var(--accent); color: #FDFDFD; display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.brand small { font-weight: 500; color: var(--muted); font-size: 14px; }
+.nav { display: flex; gap: 4px; flex: 1; }
+.nav button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; border-radius: var(--r); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.nav button:hover { background: var(--subtle); color: var(--text); }
+.nav button[aria-current="page"] { color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+.nav .nav-mobile-only { display: none; }
+.top-right { display: flex; align-items: center; gap: 6px; }
+.who { font-size: 13px; color: var(--muted); padding: 0 8px; border-left: 1px solid var(--line); margin-left: 4px; white-space: nowrap; }
+.nav-toggle { display: none; }
+
+/* Page */
+.page { max-width: 1400px; margin: 0 auto; padding: 0 20px 48px; }
+.ed-head { position: sticky; top: 0; z-index: 20; background: rgba(243,244,246,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 0 -20px; padding: 14px 20px; border-bottom: 1px solid transparent; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.ed-head.stuck { border-bottom-color: var(--line); }
+.ed-head h1 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin-right: 4px; }
+.weekpick { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 2px; }
+.wk-label { padding: 0 8px; min-width: 196px; text-align: center; line-height: 1.15; }
+.wk-label strong { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.wk-label small { color: var(--muted); font-size: 12px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.badge.draft { background: var(--warn-tint); color: var(--warn); }
+.badge.pub { background: var(--accent-tint); color: var(--accent); }
+.badge .ic { font-size: 16px; }
+.ed-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dirty { font-size: 13px; color: var(--warn); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.saved-at { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ed-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.ed-actions .dirty-m { display: none; }
+
+.layout { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 20px; align-items: start; margin-top: 8px; }
+.col-main, .col-side { display: grid; gap: 20px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.card-pad { padding: 20px; }
+.card h2 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.card-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Day tabs */
+.daytabs { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line); }
+.daytab { position: relative; border: 0; background: transparent; padding: 12px 8px 12px 16px; text-align: left; min-height: 64px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; color: var(--muted); border-right: 1px solid var(--line); }
+.daytab:last-child { border-right: 0; }
+.daytab:first-child { border-top-left-radius: var(--r-lg); }
+.daytab:last-child { border-top-right-radius: var(--r-lg); }
+.daytab:hover { background: var(--subtle); color: var(--text); }
+.daytab .dn { font-weight: 600; color: var(--text); font-size: 15px; }
+.daytab .dn small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; }
+.daytab .dc { grid-column: 1; font-size: 13px; }
+.daytab .di { grid-row: 1 / span 2; grid-column: 2; font-size: 20px; }
+.daytab .di.ok { color: var(--accent); }
+.daytab .di.bad { color: var(--err); }
+.daytab .di.none { color: #B9BEC6; }
+.daytab[aria-selected="true"] { background: var(--surface); color: var(--text); }
+.daytab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--accent); }
+.daytab .today { font-size: 11px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+
+.day-panel { padding: 20px; }
+.day-head { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.day-head h2 { font-size: 19px; }
+.sample-note { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+.day-tools { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; cursor: pointer; font-size: 14px; color: var(--muted); user-select: none; }
+.switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 999px; background: #C9CED5; position: relative; margin: 0; cursor: pointer; transition: background .15s; flex: none; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FDFDFD; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s var(--ease); }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { transform: translateX(16px); }
+.switch input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.empty-day { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: var(--subtle); border: 1px dashed #C9CED5; border-radius: var(--r-lg); padding: 16px; margin: 8px 0 4px; color: var(--muted); font-size: 14px; }
+.empty-day strong { color: var(--text); display: block; font-size: 15px; }
+.closed-day { text-align: left; padding: 28px 16px; border-radius: var(--r-lg); background: var(--subtle); color: var(--muted); margin-top: 8px; }
+.closed-day strong { color: var(--text); display: block; margin-bottom: 4px; }
+
+/* Groups and rows */
+.group { margin-top: 18px; }
+.group-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.group-head h3 { font-size: 15px; font-weight: 650; }
+.group-head .cnt { font-size: 13px; color: var(--muted); }
+.rows-wrap { --cols: 28px 28px minmax(160px,1fr) 96px 104px 112px 48px 44px; }
+.colhead { display: grid; grid-template-columns: var(--cols); gap: 8px; padding: 0 0 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.colhead span:nth-child(3) { grid-column: 3; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.row { position: relative; display: grid; grid-template-columns: var(--cols); gap: 8px; align-items: center; padding: 6px 0; border-radius: var(--r); transition: background .15s; }
+.row:hover { background: rgba(21,24,28,.025); }
+.row.dragging { opacity: .45; }
+.row.drop-before::before, .row.drop-after::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--accent); }
+.row.drop-before::before { top: -5px; }
+.row.drop-after::after { bottom: -5px; }
+.row.flash { animation: flash 1.2s var(--ease); }
+@keyframes flash { 0% { background: var(--accent-tint); } 100% { background: transparent; } }
+.handle { width: 28px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: #9AA1AB; cursor: grab; border-radius: 6px; padding: 0; }
+.handle:hover { color: var(--text); background: rgba(21,24,28,.05); }
+.row .no { font-family: var(--mono); font-size: 14px; color: var(--muted); text-align: right; }
+.f { min-width: 0; }
+.lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.in { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); color: var(--text); transition: border-color .15s, box-shadow .15s; }
+.in::placeholder { color: var(--ph); }
+.in:hover { border-color: #6F7782; }
+.in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(11,107,93,.22); }
+.in[aria-invalid="true"] { border-color: var(--err); background: #FFFBFA; }
+.in[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(180,35,24,.2); }
+.f-name { font-weight: 500; }
+.price { position: relative; }
+.price .in { padding-right: 28px; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.price .eur { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+.f-size { font-variant-numeric: tabular-nums; }
+.alg-btn { width: 100%; height: 44px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); padding: 0 10px; display: flex; align-items: center; gap: 6px; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.alg-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.alg-btn:hover { border-color: #6F7782; }
+.alg-btn .a-pre { font-family: var(--font); font-size: 12px; color: var(--muted); }
+.alg-btn.none { color: var(--ph); }
+.alg-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(11,107,93,.22); }
+.ph-btn { width: 48px; height: 44px; border-radius: var(--r); border: 1px solid var(--border); background: var(--surface); padding: 3px; display: grid; place-items: center; color: var(--muted); }
+.ph-btn:hover { border-color: #6F7782; color: var(--text); }
+.ph-btn.has { border-color: var(--line); }
+.thumb { width: 100%; height: 100%; border-radius: 5px; display: block;
+  background: radial-gradient(circle at 50% 52%, var(--c1) 0 26%, var(--c2) 27% 38%, #F4F1EC 39% 55%, #E6E1D8 56% 58%, var(--c3) 59%); background-size: cover; background-position: center; }
+.more-w { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); padding: 6px; display: grid; }
+.menu.up { top: auto; bottom: calc(100% + 4px); }
+.menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; border-radius: var(--r); text-align: left; white-space: nowrap; }
+.menu button:hover, .menu button:focus-visible { background: var(--subtle); outline-offset: -2px; }
+.menu button[disabled] { opacity: .4; cursor: not-allowed; }
+.menu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.menu .danger { color: var(--err); }
+.menu kbd { margin-left: auto; font: 12px var(--mono); color: var(--muted); padding-left: 16px; }
+.err { grid-column: 3 / -1; color: var(--err); font-size: 13px; display: flex; gap: 6px; align-items: center; margin-top: -2px; }
+.err .ic { font-size: 16px; }
+.group-empty { color: var(--muted); font-size: 14px; padding: 6px 0 2px; }
+.group-foot { margin-top: 8px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.hint { font-size: 12px; color: var(--muted); }
+.hint kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface); }
+
+/* Side cards */
+.prev-web { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-top: 12px; background: #FBFBFA; }
+.prev-web .pw-day { font-weight: 650; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+.prev-web .pw-grp { font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+.pw-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; padding: 3px 0; }
+.pw-row .pw-p { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.pw-row .pw-a { grid-column: 1; color: var(--muted); font-size: 12px; }
+.pw-empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+.pw-draft { font-size: 12px; color: var(--warn); background: var(--warn-tint); border-radius: 6px; padding: 6px 8px; margin-top: 10px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.seg button { min-width: 44px; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent); font-weight: 600; }
+.field { display: grid; gap: 6px; margin-top: 12px; }
+.field > label, .field .flabel { font-size: 13px; font-weight: 500; color: var(--muted); }
+select.in { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px; background-size: 5px 5px; background-repeat: no-repeat; }
+textarea.in { height: 220px; padding: 10px 12px; resize: vertical; font-size: 13px; line-height: 1.5; font-family: var(--font); }
+.checks { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+/* Print sheet card */
+.print-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px; margin-top: 16px; align-items: start; }
+.print-ctrl { display: grid; gap: 14px; align-content: start; }
+.fit-note { font-size: 13px; border-radius: var(--r); padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; }
+.fit-note.ok { background: var(--accent-tint); color: var(--accent); }
+.fit-note.warn { background: var(--warn-tint); color: var(--warn); }
+.fit-note .ic { font-size: 18px; }
+.mini-note { font-size: 12px; color: var(--muted); }
+.drop { border: 1.5px dashed #AEB4BD; border-radius: var(--r-lg); padding: 16px; display: flex; gap: 14px; align-items: center; background: var(--subtle); transition: background .15s, border-color .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-tint); }
+.drop p { font-size: 14px; color: var(--muted); }
+.drop strong { color: var(--text); display: block; }
+.own-img { display: flex; gap: 12px; align-items: center; }
+.own-img .oi-thumb { width: 64px; height: 90px; border-radius: 4px; border: 1px solid var(--line); background: #FDFDFD center/cover no-repeat; flex: none; }
+.radio-row { display: grid; gap: 2px; }
+.radio-row label { display: flex; gap: 10px; align-items: center; min-height: 40px; font-size: 14px; cursor: pointer; }
+.radio-row input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.sheet-wrap { position: relative; width: 100%; aspect-ratio: 210 / 297; overflow: hidden; border-radius: 4px; background: #E9EBEE; box-shadow: 0 1px 2px rgba(21,24,28,.1), 0 10px 30px rgba(21,24,28,.12); }
+.sheet-wrap .sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+/* A4 sheet (shared by preview and print) */
+.sheet { width: 210mm; height: 297mm; padding: 12mm; background: #FFFFFF; color: #111; overflow: hidden; font-family: var(--font); font-size: var(--fs, 9.5pt); line-height: 1.3; }
+.sh { display: flex; flex-direction: column; gap: 0.9em; }
+.sh-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 0.6em; }
+.sh-brand { font-size: 2.6em; font-weight: 750; letter-spacing: -.03em; line-height: 1; }
+.sh-sub { font-size: 1em; color: #333; margin-top: .25em; }
+.sh-week { text-align: right; }
+.sh-week strong { display: block; font-size: 1.45em; font-weight: 650; letter-spacing: -.01em; }
+.sh-week span { font-size: 1.1em; color: #333; }
+.sh-days { display: grid; gap: 0.75em; }
+.sh-day { break-inside: avoid; }
+.sh-day h3, .sh-wk h3 { font-size: 1.12em; font-weight: 700; display: flex; align-items: baseline; gap: .5em; border-bottom: 1px solid #BBB; padding-bottom: .15em; margin-bottom: .25em; }
+.sh-day h3 span { font-weight: 400; color: #444; font-size: .9em; }
+.sh-grp { font-size: .82em; font-weight: 600; color: #555; margin-top: .2em; }
+.sh-r { display: grid; grid-template-columns: 1.5em 3.4em 1fr auto; gap: 0 .5em; padding: .08em 0; align-items: baseline; }
+.sh-r .n { color: #555; text-align: right; }
+.sh-r .g { color: #333; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sh-r .t em { font-style: normal; color: #666; font-size: .82em; margin-left: .35em; white-space: nowrap; }
+.sh-r .p { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-closed { color: #555; font-style: italic; padding: .1em 0 .1em 2em; }
+.sh-foot { margin-top: auto; border-top: 2px solid #111; padding-top: .55em; display: grid; gap: .45em; }
+.sh-legend { font-size: .74em; color: #444; line-height: 1.35; }
+.sh-contact { display: flex; justify-content: space-between; gap: 1em; font-size: .95em; flex-wrap: wrap; }
+.sh-contact strong { font-weight: 650; }
+.print-root { display: none; }
+
+/* Dialogs and popover */
+dialog { border: 0; padding: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-pop); background: var(--surface); color: var(--text); max-width: calc(100vw - 24px); }
+dialog::backdrop { background: rgba(21,24,28,.42); }
+.dlg { width: min(760px, calc(100vw - 24px)); max-height: min(86vh, 820px); display: flex; flex-direction: column; }
+.dlg-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 10px; }
+.dlg-head h2 { font-size: 18px; }
+.dlg-head p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.dlg-head .icon-btn { margin: -8px -10px 0 auto; }
+.dlg-tools { display: flex; gap: 8px; padding: 0 20px 12px; flex-wrap: wrap; }
+.search { position: relative; flex: 1; min-width: 200px; }
+.search .ic { position: absolute; left: 12px; top: 12px; color: var(--muted); }
+.search .in { padding-left: 40px; }
+.dlg-body { overflow: auto; padding: 0 20px 8px; }
+.dlg-body h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 8px 0; }
+.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ph-tile { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 6px; text-align: left; display: grid; gap: 6px; }
+.ph-tile:hover { border-color: var(--border); }
+.ph-tile .thumb { aspect-ratio: 4 / 3; height: auto; }
+.ph-tile .ph-name { font-size: 13px; line-height: 1.25; }
+.ph-tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.ph-none { color: var(--muted); font-size: 14px; padding: 4px 0 14px; }
+.dlg-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--line); }
+.dlg-foot .left { margin-right: auto; }
+.confirm { width: min(440px, calc(100vw - 24px)); padding: 20px; }
+.confirm p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+.confirm .dlg-foot { border: 0; padding: 16px 0 0; flex-wrap: wrap; }
+
+.pop { position: absolute; z-index: 40; width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); padding: 14px; }
+.pop-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.pop-head strong { font-size: 15px; }
+.pop-head span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+.alg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 10px; }
+.chip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; font-size: 13px; line-height: 1.15; user-select: none; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip .cn { font-family: var(--mono); font-weight: 600; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--subtle); border: 1px solid var(--line); flex: none; font-size: 12px; }
+.chip:hover { border-color: var(--border); }
+.chip:has(input:checked) { border-color: var(--accent-line); background: var(--accent-tint); }
+.chip:has(input:checked) .cn { background: var(--accent); border-color: var(--accent); color: #FDFDFD; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 1px; }
+.pop-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.pop-backdrop { position: fixed; inset: 0; background: rgba(21,24,28,.35); z-index: 39; }
+
+/* Toasts */
+.toasts { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: grid; gap: 8px; width: min(440px, calc(100vw - 24px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; background: #1E2328; color: #F1F3F5; border-radius: var(--r-lg); padding: 10px 10px 10px 16px; box-shadow: var(--shadow-pop); font-size: 14px; animation: tin .22s var(--ease); min-height: 48px; }
+.toast .ic { color: #7FD3C1; }
+.toast.bad .ic { color: #F59E92; }
+.toast span.msg { flex: 1; }
+.toast button { min-height: 36px; padding: 0 12px; border-radius: var(--r); border: 1px solid #4A525B; background: transparent; color: #F1F3F5; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.toast button:hover { background: #2C3238; }
+@keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Other screens */
+.screen-head { padding: 22px 0 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.screen-head h1 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+.soon { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; background: var(--surface); }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.lib-grid figure { margin: 0; }
+.lib-grid .thumb { aspect-ratio: 4 / 3; height: auto; border-radius: var(--r); }
+.lib-grid figcaption { font-size: 14px; margin-top: 6px; }
+.empty-big { padding: 40px 20px; display: grid; gap: 8px; justify-items: start; }
+.empty-big p { color: var(--muted); max-width: 52ch; }
+.hours { display: grid; gap: 8px; max-width: 520px; }
+.hours-row { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px; align-items: center; }
+.hours-row .in[disabled] { background: var(--subtle); color: var(--muted); }
+
+/* Responsive */
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: minmax(0,1fr); }
+  .col-side { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1100px) {
+  .who { display: none; }
+  .top-right .lbl-txt { display: none; }
+}
+@media (max-width: 900px) {
+  .print-grid { grid-template-columns: 1fr; }
+  .sheet-wrap { max-width: 440px; }
+  .col-side { grid-template-columns: 1fr; }
+  .daytab { padding-left: 10px; }
+  .daytab .dn small { display: block; margin: 0; }
+}
+@media (min-width: 721px) and (max-width: 980px) {
+  /* Tablet: two-line rows so the dish name keeps full width */
+  .colhead { display: none; }
+  .rows { gap: 8px; }
+  .row { grid-template-columns: 28px 24px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 48px 44px; grid-template-areas: "h no name name name name more" ". . size price alg photo ."; gap: 6px 8px; padding: 8px 0 12px; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .row .handle { grid-area: h; }
+  .row .no { grid-area: no; }
+  .row .f-name-w { grid-area: name; }
+  .row .f-size-w { grid-area: size; }
+  .row .f-price-w { grid-area: price; }
+  .row .f-alg-w { grid-area: alg; }
+  .row .f-ph-w { grid-area: photo; }
+  .row .more-w { grid-area: more; }
+  .row .err { grid-column: 3 / -1; grid-row: 3; }
+  .row .lbl { position: static; width: auto; height: auto; clip: auto; overflow: visible; display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; }
+  .row .f-name-w .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 860px) {
+  .nav-toggle { display: inline-grid; margin-left: -10px; }
+  .nav { display: none; position: absolute; left: 0; right: 0; top: 60px; background: var(--surface); border-bottom: 1px solid var(--line); padding: 8px 12px 12px; flex-direction: column; box-shadow: var(--shadow-pop); }
+  .topbar.open .nav { display: flex; }
+  .nav button { justify-content: flex-start; }
+  .nav .nav-mobile-only { display: flex; }
+  .top-right .hide-m { display: none; }
+  .topbar-in { gap: 8px; }
+  .top-right { margin-left: auto; }
+}
+@media (max-width: 720px) {
+  body { font-size: 15px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .page { padding: 0 12px 32px; }
+  .topbar-in { padding: 0 12px; }
+  .ed-head { position: static; margin: 0 -12px; padding: 14px 12px 6px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; gap: 10px; }
+  .ed-head h1 { width: 100%; font-size: 20px; }
+  .weekpick { width: 100%; }
+  .wk-label { flex: 1; min-width: 0; padding: 0 2px; }
+  .wk-label strong { font-size: 14px; }
+  #wkToday:disabled { display: none; }
+  .drop { flex-wrap: wrap; }
+  .drop label.btn { margin-left: 0 !important; }
+  .ed-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; margin: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(21,24,28,.08); }
+  .ed-actions .btn { flex: 1; }
+  .ed-actions .dirty-m { display: inline-flex; flex: none; font-size: 12px; max-width: 74px; white-space: normal; line-height: 1.15; }
+  .ed-meta .dirty { display: none; }
+  .copy-week { width: 100%; }
+  .daytabs { grid-template-columns: repeat(5, minmax(0,1fr)); }
+  .daytab { grid-template-columns: 1fr; padding: 10px 4px; text-align: center; justify-items: center; min-height: 66px; gap: 2px; }
+  .daytab .dn small { font-size: 12px; }
+  .daytab .di { grid-row: auto; grid-column: auto; font-size: 18px; }
+  .daytab .dc { display: none; }
+  .daytab .today { display: none; }
+  .day-panel { padding: 14px 12px; }
+  .day-tools { margin-left: 0; width: 100%; justify-content: space-between; }
+  .colhead { display: none; }
+  .rows { gap: 10px; }
+  .row { grid-template-columns: 24px minmax(0,1fr) minmax(0,1fr) 48px; grid-template-areas: "no name name more" ". size price photo" ". alg alg alg"; gap: 8px; padding: 10px 10px 12px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .row:hover { background: var(--surface); }
+  .row .handle { display: none; }
+  .row .no { grid-area: no; align-self: center; text-align: center; }
+  .row .f-name-w { grid-area: name; }
+  .row .f-size-w { grid-area: size; }
+  .row .f-price-w { grid-area: price; }
+  .row .f-alg-w { grid-area: alg; }
+  .row .f-ph-w { grid-area: photo; justify-self: end; }
+  .row .more-w { grid-area: more; justify-self: end; }
+  .row .err { grid-column: 2 / -1; grid-row: 4; }
+  .row .lbl { position: static; width: auto; height: auto; clip: auto; overflow: visible; display: block; font-size: 12px; color: var(--muted); margin: 0 0 3px; }
+  .row .f-name-w .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .row .f-ph-w .lbl { text-align: right; }
+  .pop { position: fixed; left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; border-radius: 16px 16px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .hours-row { grid-template-columns: 90px 1fr 1fr; }
+  .dlg { max-height: 92vh; }
+  .ph-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+}
+@media (max-width: 380px) {
+  .alg-grid { grid-template-columns: 1fr; }
+  .chip { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Print: only the generated A4 sheet */
+@page { size: A4; margin: 12mm; }
+@media print {
+  html, body { background: #FFFFFF; padding: 0; margin: 0; }
+  body > *:not(.print-root) { display: none !important; }
+  .print-root { display: block !important; }
+  .print-root .sheet { width: 186mm; height: 272mm; padding: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Preskočiť na obsah</a>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-in">
+    <button class="icon-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Otvoriť menu"><span class="ic" aria-hidden="true">menu</span></button>
+    <a class="brand" href="#main" aria-label="AXA administrácia, domov"><span class="brand-mark" aria-hidden="true">AXA</span><span>AXA <small>administrácia</small></span></a>
+    <nav class="nav" id="nav" aria-label="Sekcie">
+      <button type="button" data-view="menu" aria-current="page"><span class="ic" aria-hidden="true">restaurant_menu</span>Týždenné menu</button>
+      <button type="button" data-view="photos"><span class="ic" aria-hidden="true">photo_library</span>Knižnica fotiek</button>
+      <button type="button" data-view="events"><span class="ic" aria-hidden="true">event</span>Akcie</button>
+      <button type="button" data-view="settings"><span class="ic" aria-hidden="true">settings</span>Nastavenia</button>
+      <button type="button" class="nav-mobile-only" data-act="logout"><span class="ic" aria-hidden="true">logout</span>Odhlásiť sa</button>
+    </nav>
+    <div class="top-right">
+      <a class="btn ghost sm" href="index.html" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">open_in_new</span><span class="lbl-txt">Zobraziť web</span><span class="sr-only"> (otvorí sa v novom okne)</span></a>
+      <span class="who" title="Prihlásený účet">restaurantaxa@gmail.com</span>
+      <button type="button" class="btn ghost sm hide-m" data-act="logout"><span class="ic" aria-hidden="true">logout</span><span class="lbl-txt">Odhlásiť</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="page" tabindex="-1">
+
+  <!-- ===== Weekly menu editor ===== -->
+  <section data-screen="menu" aria-labelledby="edTitle">
+    <div class="ed-head" id="edHead">
+      <h1 id="edTitle">Týždenné menu</h1>
+      <div class="weekpick" role="group" aria-label="Výber týždňa">
+        <button type="button" class="icon-btn" id="wkPrev" aria-label="Predchádzajúci týždeň"><span class="ic" aria-hidden="true">chevron_left</span></button>
+        <div class="wk-label" aria-live="polite"><strong id="wkLabel"></strong><small id="wkSub"></small></div>
+        <button type="button" class="icon-btn" id="wkNext" aria-label="Nasledujúci týždeň"><span class="ic" aria-hidden="true">chevron_right</span></button>
+        <button type="button" class="btn sm ghost" id="wkToday">Tento týždeň</button>
+      </div>
+      <div class="ed-meta">
+        <span class="badge" id="statusBadge"></span>
+        <span class="dirty" id="dirtyNote" hidden>Neuložené zmeny</span>
+        <span class="saved-at" id="savedAt"></span>
+      </div>
+      <button type="button" class="btn copy-week" id="copyWeek"><span class="ic" aria-hidden="true">content_copy</span>Skopírovať minulý týždeň</button>
+      <div class="ed-actions">
+        <span class="dirty dirty-m" id="dirtyNoteM" hidden>Neuložené</span>
+        <button type="button" class="btn" id="saveBtn">Uložiť</button>
+        <button type="button" class="btn primary" id="publishBtn"><span class="ic" aria-hidden="true">check</span><span id="publishLbl">Zverejniť</span></button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="col-main">
+        <div class="card">
+          <div class="daytabs" role="tablist" aria-label="Dni v týždni" id="dayTabs"></div>
+          <div class="day-panel" role="tabpanel" id="dayPanel" tabindex="-1"></div>
+        </div>
+
+        <section class="card card-pad" id="weekSection" aria-labelledby="wkSecTitle"></section>
+
+        <section class="card card-pad" id="printCard" aria-labelledby="printTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="printTitle">Týždenné menu na vytlačenie</h2>
+              <p class="card-sub">A4 na vývesku a do kancelárie. Vytvára sa samo z údajov vyššie.</p>
+            </div>
+          </div>
+          <div class="print-grid">
+            <div class="print-ctrl">
+              <div id="fitNote" class="fit-note ok" role="status"></div>
+              <div class="btn-row" style="margin-top:0">
+                <button type="button" class="btn primary" data-act="print"><span class="ic" aria-hidden="true">download</span>Stiahnuť PDF</button>
+                <button type="button" class="btn" data-act="print"><span class="ic" aria-hidden="true">print</span>Vytlačiť</button>
+              </div>
+              <p class="mini-note">V ukážke oba otvoria tlač prehliadača (v nej zvoľte „Uložiť ako PDF“). Priame stiahnutie PDF pribudne v aplikácii.</p>
+              <label class="switch" style="padding:0;color:var(--text)"><input type="checkbox" id="pdfPublic"> Zverejniť týždenné A4 menu na webe</label>
+              <div class="radio-row" id="a4ModeRow" hidden>
+                <span class="mini-note">Na webe zobraziť:</span>
+                <label><input type="radio" name="a4mode" value="generated"> Vytvorené z menu (odporúčané)</label>
+                <label><input type="radio" name="a4mode" value="own"> Vlastný nahratý obrázok</label>
+              </div>
+              <div>
+                <p class="field" style="margin:0 0 6px"><span class="flabel">alebo nahrať vlastný obrázok</span></p>
+                <div class="drop" id="a4Drop">
+                  <span class="ic" aria-hidden="true" style="font-size:28px;color:var(--muted)">upload</span>
+                  <p><strong>Pretiahnite sem obrázok menu</strong>napr. fotka alebo sken hotového letáku (JPG, PNG)</p>
+                  <label class="btn sm" for="a4File" style="margin-left:auto">Vybrať súbor</label>
+                  <input type="file" id="a4File" accept="image/*" class="sr-only">
+                </div>
+                <div class="own-img" id="a4Own" hidden></div>
+              </div>
+            </div>
+            <div>
+              <div class="sheet-wrap" id="sheetWrap" aria-label="Náhľad A4 menu na vytlačenie" role="img">
+                <div class="sheet" id="sheet" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col-side" aria-label="Náhľady a pomocníci">
+        <section class="card card-pad" aria-labelledby="pvTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="pvTitle">Náhľad na webe</h2>
+              <p class="card-sub">Takto uvidia hostia vybraný deň.</p>
+            </div>
+            <span class="ic" aria-hidden="true" style="color:var(--muted)">visibility</span>
+          </div>
+          <div class="prev-web" id="prevWeb"></div>
+        </section>
+
+        <section class="card card-pad" aria-labelledby="fbTitle">
+          <h2 id="fbTitle">Príspevok na Facebook</h2>
+          <p class="card-sub">Hotový text na skopírovanie.</p>
+          <div class="seg" role="group" aria-label="Deň príspevku" id="fbDays"></div>
+          <div class="field">
+            <label for="fbDish">Obsah</label>
+            <select id="fbDish" class="in"></select>
+          </div>
+          <div class="checks" style="margin-top:6px">
+            <label class="check"><input type="checkbox" id="fbAlg" checked> Alergény</label>
+            <label class="check"><input type="checkbox" id="fbWeek" checked> Stála ponuka</label>
+          </div>
+          <div class="field" style="margin-top:6px">
+            <label for="fbText">Text príspevku</label>
+            <textarea id="fbText" class="in" spellcheck="false"></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="fbCopy"><span class="ic" aria-hidden="true">content_copy</span>Kopírovať text</button>
+            <button type="button" class="btn" id="fbImg"><span class="ic" aria-hidden="true">image</span>Stiahnuť fotku</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== Photo library ===== -->
+  <section data-screen="photos" hidden aria-labelledby="libTitle">
+    <div class="screen-head">
+      <h1 id="libTitle">Knižnica fotiek</h1>
+      <span class="soon">čoskoro viac</span>
+      <label class="btn primary" for="libUpload" style="margin-left:auto"><span class="ic" aria-hidden="true">upload</span>Nahrať fotky</label>
+      <input type="file" id="libUpload" accept="image/*" multiple class="sr-only">
+    </div>
+    <div class="card card-pad">
+      <p class="card-sub" style="margin:0 0 14px">Fotky, ktoré tu nahráte, sa ponúknu pri jedlách s podobným názvom. Ukážkové fotky sú zatiaľ len farebné zástupné obrázky.</p>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===== Events ===== -->
+  <section data-screen="events" hidden aria-labelledby="evTitle">
+    <div class="screen-head"><h1 id="evTitle">Akcie</h1><span class="soon">čoskoro</span></div>
+    <div class="card empty-big">
+      <span class="ic" aria-hidden="true" style="font-size:32px;color:var(--muted)">event</span>
+      <strong>Zatiaľ žiadne akcie</strong>
+      <p>Tu budete pridávať pozvánky na akcie, napríklad silvestrovské menu alebo vernisáž. Na webe sa zobrazia, len keď nejaká akcia existuje.</p>
+      <button type="button" class="btn" disabled><span class="ic" aria-hidden="true">add</span>Pridať akciu</button>
+    </div>
+  </section>
+
+  <!-- ===== Settings ===== -->
+  <section data-screen="settings" hidden aria-labelledby="setTitle">
+    <div class="screen-head"><h1 id="setTitle">Nastavenia</h1><span class="soon">čoskoro</span></div>
+    <div class="card card-pad">
+      <h2>Otváracie hodiny</h2>
+      <p class="card-sub" style="margin-bottom:14px">Úpravy pribudnú v ďalšej verzii. Časy treba ešte overiť.</p>
+      <div class="hours" id="hours"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Print-only copy of the A4 sheet -->
+<div class="print-root" id="printRoot"><div class="sheet" id="sheetPrint"></div></div>
+
+<!-- Allergen popover -->
+<div class="pop-backdrop" id="algBackdrop" hidden></div>
+<div class="pop" id="algPop" role="dialog" aria-labelledby="algTitle" hidden>
+  <div class="pop-head"><strong id="algTitle">Alergény</strong><span id="algFor"></span></div>
+  <div class="field" style="margin-top:8px">
+    <label for="algQuick">Rýchle zadanie čísel</label>
+    <input id="algQuick" class="in mono" placeholder="napr. 1, 3, 7" inputmode="numeric" autocomplete="off">
+  </div>
+  <div class="alg-grid" role="group" aria-label="Alergény 1 až 14" id="algGrid"></div>
+  <div class="pop-foot">
+    <button type="button" class="btn ghost sm" id="algClear">Vymazať</button>
+    <button type="button" class="btn primary sm" id="algDone">Hotovo</button>
+  </div>
+</div>
+
+<!-- Photo picker -->
+<dialog id="photoDlg" aria-labelledby="phTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <div><h2 id="phTitle">Fotka k jedlu</h2><p id="phFor"></p></div>
+      <button type="button" class="icon-btn" data-close aria-label="Zavrieť"><span class="ic" aria-hidden="true">close</span></button>
+    </div>
+    <div class="dlg-tools">
+      <div class="search">
+        <span class="ic" aria-hidden="true">search</span>
+        <label for="phSearch" class="sr-only">Hľadať v knižnici fotiek</label>
+        <input id="phSearch" class="in" type="search" placeholder="Hľadať, napr. guľáš" autocomplete="off">
+      </div>
+      <label class="btn" for="phUpload"><span class="ic" aria-hidden="true">upload</span>Nahrať novú</label>
+      <input type="file" id="phUpload" accept="image/*" class="sr-only">
+    </div>
+    <div class="dlg-body">
+      <div id="phSuggestWrap"><h3 id="phSugTitle">Návrhy podľa názvu</h3><div class="ph-grid" id="phSuggest"></div></div>
+      <h3 id="phAllTitle">Celá knižnica</h3>
+      <div class="ph-grid" id="phAll"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn ghost danger left" id="phRemove"><span class="ic" aria-hidden="true">block</span>Bez fotky</button>
+      <button type="button" class="btn" data-close>Zrušiť</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="confirmDlg" aria-labelledby="cfTitle" aria-describedby="cfText">
+  <div class="confirm">
+    <h2 id="cfTitle" style="font-size:18px"></h2>
+    <p id="cfText"></p>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="cfCancel">Zrušiť</button>
+      <button type="button" class="btn primary" id="cfOk">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ---------- Constants and mock data ---------- */
+const NOW = new Date(2026, 11, 18, 11, 20); // mock "now": Friday 18.12.2026 11:20
+const DAY_NAMES = ["Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok"];
+const DAY_SHORT = ["Po", "Ut", "St", "Št", "Pi"];
+const DAY_ACC = ["pondelok", "utorok", "stredu", "štvrtok", "piatok"];
+const ALLERGENS = ["obilniny s lepkom", "kôrovce", "vajcia", "ryby", "arašidy", "sója", "mlieko", "orechy", "zeler", "horčica", "sezam", "oxid siričitý", "vlčí bôb", "mäkkýše"];
+const CONTACT = { phone: "038 / 532 20 63", address: "Námestie Ľudovíta Štúra 18, 955 01 Topoľčany", delivery: "Rozvoz do 10:30", fee: "0,70 €" };
+const GROUP_META = {
+  soups: { title: "Polievky", add: "Pridať polievku", empty: "Zatiaľ žiadna polievka.", unit: "polievky", ph: "napr. Hovädzia s cestovinou", sizePh: "0,25 l" },
+  mains: { title: "Hlavné jedlá", add: "Pridať jedlo", empty: "Zatiaľ žiadne hlavné jedlo.", unit: "jedla", ph: "napr. Maďarský guľáš, parené knedle", sizePh: "150 g" },
+  week: { title: "Celý týždeň", add: "Pridať položku", empty: "Zatiaľ žiadna stála ponuka.", unit: "položky", ph: "napr. Domáca parená knedľa", sizePh: "100 g" }
+};
+// Library placeholder photos: CSS "plate from above" (c1 food, c2 sauce, c3 table)
+const PHOTOS = [
+  { id: "p1", name: "Hovädzí vývar s cestovinou", kw: ["hovadz", "vyvar", "cestovin"], c: ["#D9A441", "#C98A2E", "#5B4636"] },
+  { id: "p2", name: "Fazuľová kyslá", kw: ["fazul"], c: ["#D8C7A3", "#B89E6A", "#3F4A52"] },
+  { id: "p3", name: "Kapustnica", kw: ["kapustnic"], c: ["#B5452F", "#8F3322", "#4E3B2E"] },
+  { id: "p4", name: "Hovädzie na hubách", kw: ["hub", "file", "tarhon"], c: ["#7A4A2A", "#5B3520", "#6A6E5A"] },
+  { id: "p5", name: "Vyprážaná ryba", kw: ["vypraz", "treska", "ryb"], c: ["#D9A54A", "#EFE3C2", "#2F4F5E"] },
+  { id: "p6", name: "Guľáš s knedľou", kw: ["gulas", "knedl"], c: ["#8E2F1D", "#E8DCC0", "#4A3A2C"] },
+  { id: "p7", name: "Bravčový rezeň", kw: ["rezen", "bravc"], c: ["#C27B35", "#E9D9B5", "#55473A"] },
+  { id: "p8", name: "Kurací steak", kw: ["kurac", "steak", "cheddar"], c: ["#C88A3A", "#F0B73F", "#3E3631"] },
+  { id: "p9", name: "Listový šalát", kw: ["salat", "listov", "prosciutt"], c: ["#6C9A3C", "#C34B4B", "#5C5A52"] },
+  { id: "p10", name: "Čerešňovka s tvarohom", kw: ["ceresn", "tvaroh", "brosky"], c: ["#B03048", "#F1E6D0", "#5A4B44"] },
+  { id: "p11", name: "Parená knedľa", kw: ["knedl", "paren"], c: ["#EFE6CF", "#D9CAA6", "#4C5358"] },
+  { id: "p12", name: "Lievance s džemom", kw: ["lievan", "dzem"], c: ["#D9A35B", "#9E2A3A", "#4A4F45"] },
+  { id: "p13", name: "Zemiaková placka", kw: ["zemiak", "plack"], c: ["#C8913F", "#A8742D", "#3D4247"] },
+  { id: "p14", name: "Parížsky šalát", kw: ["parizsk"], c: ["#E7D9A8", "#D07A3A", "#50463E"] },
+  { id: "p15", name: "Kuracie prsia so zeleninou", kw: ["kurac", "prsia", "zelenin"], c: ["#E3C48A", "#7FA04A", "#46494E"] },
+  { id: "p16", name: "Sviečková na smotane", kw: ["sviec", "smotan"], c: ["#D9B271", "#E9D8B0", "#4B3D33"] }
+];
+
+/* ---------- Date helpers ---------- */
+const pad2 = (n) => String(n).padStart(2, "0");
+const keyOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const fromKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+const dShort = (d) => `${d.getDate()}. ${d.getMonth() + 1}.`;
+const dLong = (d) => `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+function weekRange(mon) {
+  const fri = addDays(mon, 4);
+  if (mon.getMonth() === fri.getMonth()) return `${mon.getDate()}. - ${fri.getDate()}. ${fri.getMonth() + 1}. ${fri.getFullYear()}`;
+  if (mon.getFullYear() === fri.getFullYear()) return `${dShort(mon)} - ${dShort(fri)} ${fri.getFullYear()}`;
+  return `${dLong(mon)} - ${dLong(fri)}`;
+}
+const dayDate = (i) => addDays(fromKey(state.cur), i);
+
+/* ---------- Price and text helpers ---------- */
+function parsePrice(s) {
+  const t = String(s ?? "").replace(/\s|€/g, "").replace(",", ".");
+  if (t === "") return null;
+  if (!/^-?\d+(\.\d{1,2})?$/.test(t)) return NaN;
+  return Number(t);
+}
+const fmtPrice = (n) => n.toFixed(2).replace(".", ",") + " €";
+const priceText = (s) => { const n = parsePrice(s); return n === null || Number.isNaN(n) ? "" : fmtPrice(n); };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const algText = (a) => [...a].sort((x, y) => x - y).join(", ");
+const isBlank = (it) => !it.name.trim() && !String(it.size).trim() && !String(it.price).trim() && it.allergens.length === 0 && !it.photo;
+
+/* ---------- State ---------- */
+let seq = 0;
+const mk = (name, size, price, allergens = [], photo = null) => ({ id: "i" + (++seq), name, size, price, allergens, photo });
+const emptyDay = () => ({ closed: false, sample: false, soups: [], mains: [] });
+const emptyWeek = () => ({ status: "draft", days: [0, 1, 2, 3, 4].map(emptyDay), week: [], own: null, a4Mode: "generated", pdfPublic: true, savedAt: null });
+const cloneItem = (it) => ({ ...it, id: "i" + (++seq), allergens: [...it.allergens] });
+
+function seedWeeks() {
+  const thisMon = mondayOf(NOW), prevMon = addDays(thisMon, -7);
+  const cur = emptyWeek();
+  cur.days = [
+    { closed: false, sample: true,
+      soups: [mk("Slepačí vývar s rezancami", "0,25 l", "1,90", [1, 3, 9]), mk("Hubová s cesnakom", "0,25 l", "2,10", [1, 7])],
+      mains: [mk("Kuracie prsia so zeleninou, ryža", "150 g", "8,50", [9], "p15"), mk("Sviečková na smotane, knedľa", "120 g", "9,50", [1, 3, 7, 9, 10], "p16"),
+        mk("Bryndzové halušky so slaninou", "350 g", "7,90", [1, 3, 7]), mk("Zeleninové rizoto s parmezánom", "300 g", "7,50", [7, 9])] },
+    { closed: false, sample: true,
+      soups: [mk("Šošovicová kyslá", "0,25 l", "1,90", [1, 7])],
+      mains: [mk("Bravčový rezeň, zemiaková kaša", "150 g", "8,50", [1, 3, 7], "p7"), mk("Plnená paprika, paradajková omáčka", "", "", [1, 3])] },
+    emptyDay(),
+    { closed: false, sample: true,
+      soups: [mk("Paradajková s ryžou", "0,25 l", "1,90", [1, 7, 9]), mk("Gulášová", "0,25 l", "2,30", [1])],
+      mains: [mk("Pečené kuracie stehno, ryža", "250 g", "8,30", [9]), mk("Vyprážaný syr, hranolky, tatárska", "120 g", "8,90", [1, 3, 7, 10]), mk("Špagety bolonské", "350 g", "7,90", [1, 3, 9])] },
+    { closed: false, sample: false,
+      soups: [mk("Hovädzia s cestovinou", "0,25 l", "1,90", [1, 3, 9], "p1"), mk("Fazuľková kyslá", "0,25 l", "2,10", [1, 7]), mk("Domáca kapustnica, chlieb", "0,35 l", "4,90", [1], "p3")],
+      mains: [mk("Hovädzie filé na lesných hubách, tarhoňa", "120 g", "8,90", [1, 3, 7], "p4"), mk("Vyprážaná aljašská treska, majonézový šalát", "150 g", "8,90", [1, 3, 4, 10], "p5"),
+        mk("Čerešňovka s tvarohom a broskyňami", "400 g", "6,90", [1, 3, 7]), mk("Listový šalát s prosciuttom", "300 g", "10,90", [7, 10], "p9"),
+        mk("Maďarský guľáš, parené knedle", "150 g", "9,90", [1, 3, 7], "p6"), mk("Čiernohorský bravčový rezeň, dusená ryža, miešaná kapusta", "150 g", "8,50", [1, 3, 7, 10]),
+        mk("Kurací steak na cheddarovej omáčke, americké zemiaky", "200 g", "10,90", [7], "p8")] }
+  ];
+  cur.week = [mk("Domáci parížsky šalát", "100 g", "1,00", [3, 10], "p14"), mk("Domáci feferónový šalát", "100 g", "0,85", []), mk("Zemiaková placka", "1 ks", "1,50", [1, 3, 7], "p13"), mk("Domáca parená knedľa", "", "3,00", [1, 3, 7], "p11")];
+  cur.savedAt = new Date(2026, 11, 18, 9, 42);
+  const prev = emptyWeek();
+  prev.status = "published";
+  prev.days = [0, 1, 2, 3, 4].map((i) => ({ closed: false, sample: true,
+    soups: [mk(["Cesnaková s krutónmi", "Zemiaková", "Hrachová s údeninou", "Brokolicová krémová", "Rybacia"][i], "0,25 l", "1,90", [1, 7])],
+    mains: [mk(["Segedínsky guľáš, knedľa", "Kurací prírodný rezeň, ryža", "Morčacie medailónky, opekané zemiaky", "Pečená krkovička, kapusta, knedľa", "Vyprážaný kurací rezeň, zemiakový šalát"][i], "150 g", ["8,50", "8,30", "9,40", "8,90", "8,90"][i], [1, 3, 7]),
+      mk(["Lievance s džemom", "Zeleninové lasagne", "Tvarohové knedličky", "Ryžový nákyp", "Šošovica na kyslo, vajce"][i], "300 g", "6,90", [1, 3, 7])] }));
+  prev.week = cur.week.map(cloneItem);
+  return { [keyOf(prevMon)]: prev, [keyOf(thisMon)]: cur };
+}
+
+const state = {
+  weeks: seedWeeks(),
+  cur: keyOf(mondayOf(NOW)),
+  thisWeek: keyOf(mondayOf(NOW)),
+  day: Math.min(4, Math.max(0, (NOW.getDay() + 6) % 7)),
+  dirty: false,
+  errors: {},
+  fbDay: Math.min(4, Math.max(0, (NOW.getDay() + 6) % 7)),
+  fbDish: "",
+  customPhotos: []
+};
+
+const W = () => state.weeks[state.cur] || (state.weeks[state.cur] = emptyWeek());
+const setWeek = (patch) => { state.weeks[state.cur] = { ...W(), ...patch }; };
+const groupKeys = () => ["week", ...[0, 1, 2, 3, 4].flatMap((d) => [`d${d}-soups`, `d${d}-mains`])];
+const parseG = (g) => g === "week" ? { scope: "week" } : { scope: "day", d: Number(g.slice(1, g.indexOf("-"))), grp: g.split("-")[1] };
+const kindOf = (g) => g === "week" ? "week" : parseG(g).grp;
+function getList(g) {
+  const p = parseG(g);
+  return p.scope === "week" ? W().week : W().days[p.d][p.grp];
+}
+function setList(g, list) {
+  const p = parseG(g);
+  if (p.scope === "week") { setWeek({ week: list }); return; }
+  setWeek({ days: W().days.map((day, i) => i === p.d ? { ...day, [p.grp]: list } : day) });
+}
+function setDay(d, patch) { setWeek({ days: W().days.map((day, i) => i === d ? { ...day, ...patch } : day) }); }
+function findItem(id) {
+  for (const g of groupKeys()) {
+    const list = getList(g), i = list.findIndex((x) => x.id === id);
+    if (i > -1) return { g, i, item: list[i] };
+  }
+  return null;
+}
+function patchItem(id, patch) {
+  const f = findItem(id);
+  if (!f) return;
+  setList(f.g, getList(f.g).map((x) => x.id === id ? { ...x, ...patch } : x));
+}
+const photoById = (id) => PHOTOS.find((p) => p.id === id) || state.customPhotos.find((p) => p.id === id) || null;
+function thumbStyle(id) {
+  const p = photoById(id);
+  if (!p) return "";
+  if (p.url) return `background-image:url(${p.url})`;
+  return `--c1:${p.c[0]};--c2:${p.c[1]};--c3:${p.c[2]}`;
+}
+
+/* ---------- Validation ---------- */
+function validate(it, strict) {
+  const e = {};
+  if (strict && isBlank(it)) return e;
+  const hasOther = String(it.size).trim() || String(it.price).trim();
+  if (!it.name.trim() && (strict || hasOther)) e.name = "Zadajte názov jedla.";
+  const p = parsePrice(it.price);
+  if (Number.isNaN(p)) e.price = "Cena musí byť číslo, napr. 8,90.";
+  else if (p !== null && p < 0) e.price = "Cena nemôže byť záporná.";
+  else if (p === null && strict) e.price = "Zadajte cenu, napr. 8,90.";
+  return e;
+}
+function setErrors(id, e) {
+  if (Object.keys(e).length) state.errors[id] = e; else delete state.errors[id];
+  const row = document.querySelector(`.row[data-id="${id}"]`);
+  if (!row) return;
+  const nameIn = row.querySelector(".f-name"), priceIn = row.querySelector(".f-price"), err = row.querySelector(".err");
+  nameIn.setAttribute("aria-invalid", e.name ? "true" : "false");
+  priceIn.setAttribute("aria-invalid", e.price ? "true" : "false");
+  const msg = [e.name, e.price].filter(Boolean).join(" ");
+  err.hidden = !msg;
+  err.querySelector(".msg").textContent = msg;
+}
+function validateAll() {
+  const bad = [];
+  groupKeys().forEach((g) => {
+    const p = parseG(g);
+    if (p.scope === "day" && W().days[p.d].closed) return;
+    getList(g).forEach((it) => {
+      const e = validate(it, true);
+      if (Object.keys(e).length) { state.errors[it.id] = e; bad.push({ g, id: it.id }); } else delete state.errors[it.id];
+    });
+  });
+  return bad;
+}
+const dayErrors = (d) => [...W().days[d].soups, ...W().days[d].mains].filter((it) => state.errors[it.id]).length;
+
+/* ---------- Rendering: header ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+function renderHeader() {
+  const w = W();
+  $("#wkLabel").textContent = "Týždeň " + weekRange(fromKey(state.cur));
+  const diff = Math.round((fromKey(state.cur) - fromKey(state.thisWeek)) / 864e5 / 7);
+  $("#wkSub").textContent = diff === 0 ? "tento týždeň" : diff === 1 ? "budúci týždeň" : diff === -1 ? "minulý týždeň" : diff > 0 ? `o ${diff} týždne` : `pred ${-diff} týždňami`;
+  $("#wkToday").disabled = diff === 0;
+  const b = $("#statusBadge");
+  b.className = "badge " + (w.status === "published" ? "pub" : "draft");
+  b.innerHTML = w.status === "published" ? '<span class="ic" aria-hidden="true">check_circle</span>Zverejnené' : "Koncept";
+  b.title = w.status === "published" ? "Hostia vidia toto menu na webe" : "Hostia zatiaľ toto menu nevidia";
+  $("#dirtyNote").hidden = !state.dirty;
+  $("#dirtyNoteM").hidden = !state.dirty;
+  $("#savedAt").textContent = !state.dirty && w.savedAt ? `Uložené o ${w.savedAt.getHours()}:${pad2(w.savedAt.getMinutes())}` : "";
+  $("#publishLbl").textContent = w.status === "published" && state.dirty ? "Zverejniť zmeny" : "Zverejniť";
+}
+
+/* ---------- Rendering: day tabs ---------- */
+function renderTabs() {
+  const w = W();
+  $("#dayTabs").innerHTML = w.days.map((day, i) => {
+    const s = day.soups.filter((x) => !isBlank(x)).length, m = day.mains.filter((x) => !isBlank(x)).length;
+    const errs = dayErrors(i), sel = i === state.day;
+    const isToday = keyOf(dayDate(i)) === keyOf(NOW);
+    let icon = "", cls = "", desc = "";
+    if (day.closed) { icon = "block"; cls = "none"; desc = "zatvorené"; }
+    else if (errs) { icon = "error"; cls = "bad"; desc = `${errs} ${errs === 1 ? "chyba" : errs < 5 ? "chyby" : "chýb"}`; }
+    else if (s && m) { icon = "check_circle"; cls = "ok"; desc = `${s} + ${m}`; }
+    else if (s || m) { icon = ""; desc = `${s} + ${m}`; }
+    else { desc = "prázdny"; }
+    const aria = `${DAY_NAMES[i]} ${dShort(dayDate(i))}${isToday ? ", dnes" : ""}: ${day.closed ? "zatvorené" : errs ? desc : `${s} polievky, ${m} jedál`}`;
+    return `<button type="button" role="tab" class="daytab" id="tab-${i}" aria-controls="dayPanel" aria-selected="${sel}" tabindex="${sel ? 0 : -1}" aria-label="${esc(aria)}" data-day="${i}">
+      <span class="dn">${DAY_SHORT[i]}<small>${dShort(dayDate(i))}</small>${isToday ? '<span class="today">dnes</span>' : ""}</span>
+      <span class="dc">${desc}</span>
+      <span class="ic di ${cls}" aria-hidden="true">${icon || (s || m ? "" : "")}</span>
+    </button>`;
+  }).join("");
+  $("#dayPanel").setAttribute("aria-labelledby", `tab-${state.day}`);
+}
+
+/* ---------- Rendering: rows ---------- */
+function rowHTML(it, idx, g, total) {
+  const kind = kindOf(g), meta = GROUP_META[kind];
+  const e = state.errors[it.id] || {}, msg = [e.name, e.price].filter(Boolean).join(" ");
+  const label = `${kind === "soups" ? "polievka" : kind === "mains" ? "jedlo" : "položka"} ${idx + 1}`;
+  const alg = it.allergens.length ? `<span class="a-pre">A:</span> ${algText(it.allergens)}` : "Pridať";
+  const ph = photoById(it.photo);
+  return `<li class="row" data-id="${it.id}" data-g="${g}">
+    <button type="button" class="handle" data-act="handle" aria-label="Presunúť ${label}, šípkami hore a dole" title="Ťahajte myšou alebo použite šípky"><span class="ic" aria-hidden="true">drag_indicator</span></button>
+    <span class="no" aria-hidden="true">${idx + 1}.</span>
+    <div class="f f-name-w"><label class="lbl" for="n-${it.id}">Názov, ${label}</label>
+      <input id="n-${it.id}" class="in f-name" data-f="name" value="${esc(it.name)}" placeholder="${esc(meta.ph)}" autocomplete="off" aria-invalid="${!!e.name}" aria-describedby="er-${it.id}"></div>
+    <div class="f f-size-w"><label class="lbl" for="s-${it.id}">Gramáž</label>
+      <input id="s-${it.id}" class="in f-size" data-f="size" value="${esc(it.size)}" placeholder="${meta.sizePh}" autocomplete="off"></div>
+    <div class="f f-price-w"><label class="lbl" for="p-${it.id}">Cena v €</label>
+      <div class="price"><input id="p-${it.id}" class="in f-price" data-f="price" value="${esc(it.price)}" placeholder="0,00" inputmode="decimal" autocomplete="off" aria-invalid="${!!e.price}" aria-describedby="er-${it.id}"><span class="eur" aria-hidden="true">€</span></div></div>
+    <div class="f f-alg-w"><span class="lbl" id="al-${it.id}">Alergény</span>
+      <button type="button" class="alg-btn ${it.allergens.length ? "" : "none"}" data-act="alg" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="al-${it.id} alv-${it.id}"><span id="alv-${it.id}">${alg}</span></button></div>
+    <div class="f f-ph-w"><span class="lbl">Fotka</span>
+      <button type="button" class="ph-btn ${ph ? "has" : ""}" data-act="photo" aria-label="${ph ? `Fotka: ${esc(ph.name)}. Zmeniť` : "Pridať fotku"}">${ph ? `<span class="thumb" style="${thumbStyle(it.photo)}"></span>` : '<span class="ic" aria-hidden="true">image</span>'}</button></div>
+    <div class="more-w"><button type="button" class="icon-btn" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Ďalšie akcie: ${label}"><span class="ic" aria-hidden="true">more_horiz</span></button>
+      <div class="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-act="up" ${idx === 0 ? "disabled" : ""}><span class="ic" aria-hidden="true">arrow_upward</span>Posunúť hore<kbd>Alt ↑</kbd></button>
+        <button type="button" role="menuitem" data-act="down" ${idx === total - 1 ? "disabled" : ""}><span class="ic" aria-hidden="true">arrow_downward</span>Posunúť dole<kbd>Alt ↓</kbd></button>
+        <button type="button" role="menuitem" data-act="dup"><span class="ic" aria-hidden="true">content_copy</span>Duplikovať</button>
+        <div class="sep" role="separator"></div>
+        <button type="button" role="menuitem" class="danger" data-act="del"><span class="ic" aria-hidden="true">delete</span>Zmazať</button>
+      </div></div>
+    <p class="err" id="er-${it.id}" ${msg ? "" : "hidden"}><span class="ic" aria-hidden="true">error</span><span class="msg">${esc(msg)}</span></p>
+  </li>`;
+}
+function groupHTML(g, headingTag = "h3") {
+  const kind = kindOf(g), meta = GROUP_META[kind], list = getList(g);
+  const n = list.filter((x) => !isBlank(x)).length;
+  return `<section class="group" aria-labelledby="gh-${g}">
+    <div class="group-head"><${headingTag} id="gh-${g}">${meta.title}</${headingTag}><span class="cnt">${n ? n : ""}</span></div>
+    <div class="rows-wrap">
+      ${list.length ? `<div class="colhead" aria-hidden="true"><span></span><span></span><span>Názov jedla</span><span>Gramáž</span><span style="text-align:right;padding-right:28px">Cena</span><span>Alergény</span><span>Fotka</span><span></span></div>` : ""}
+      <ol class="rows" data-g="${g}" aria-labelledby="gh-${g}">${list.map((it, i) => rowHTML(it, i, g, list.length)).join("")}</ol>
+      ${list.length ? "" : `<p class="group-empty">${meta.empty}</p>`}
+    </div>
+    <div class="group-foot"><button type="button" class="link-add" data-act="add" data-g="${g}"><span class="ic" aria-hidden="true">add</span>${meta.add}</button>
+      ${list.length ? '<span class="hint"><kbd>Enter</kbd> v cene pridá ďalší riadok</span>' : ""}</div>
+  </section>`;
+}
+
+function renderDay() {
+  const d = state.day, day = W().days[d];
+  const empty = !day.soups.length && !day.mains.length;
+  $("#dayPanel").innerHTML = `
+    <div class="day-head">
+      <h2>${DAY_NAMES[d]} ${dLong(dayDate(d))}</h2>
+      ${day.sample ? '<span class="sample-note" title="Vymyslené údaje pre ukážku">ukážka</span>' : ""}
+      <div class="day-tools">
+        <button type="button" class="btn sm ghost" data-act="copyPrevDay" ${d === 0 || day.closed ? "disabled" : ""}><span class="ic" aria-hidden="true">content_copy</span>Skopírovať z predošlého dňa</button>
+        <label class="switch"><input type="checkbox" data-act="closed" ${day.closed ? "checked" : ""}> Zatvorené</label>
+      </div>
+    </div>
+    ${day.closed ? `<div class="closed-day"><strong>${DAY_NAMES[d]} je zatvorené</strong>Na webe a v tlačenom menu sa zobrazí „Zatvorené“. Vypnite prepínač, ak chcete pridať menu.</div>` : `
+      ${empty ? `<div class="empty-day"><div><strong>Tento deň je zatiaľ prázdny</strong>Pridajte polievku a hlavné jedlá, alebo skopírujte menu z predošlého dňa.</div></div>` : ""}
+      ${groupHTML(`d${d}-soups`)}
+      ${groupHTML(`d${d}-mains`)}`}`;
+}
+function renderWeekSection() {
+  $("#weekSection").innerHTML = `
+    <div class="card-head"><div><h2 id="wkSecTitle">Celý týždeň (stála ponuka)</h2><p class="card-sub">Prílohy a jedlá, ktoré platia od pondelka do piatku.</p></div></div>
+    ${groupHTML("week", "h3").replace('class="group"', 'class="group" style="margin-top:6px"').replace(/<h3 id="gh-week">Celý týždeň<\/h3>/, '<h3 id="gh-week" class="sr-only">Stála ponuka</h3>').replace(/<span class="cnt">\d*<\/span>/, "")}`;
+}
+
+/* ---------- Rendering: derived (preview, FB, sheet) ---------- */
+const liveItems = (list) => list.filter((x) => x.name.trim());
+function renderPreview() {
+  const d = state.day, day = W().days[d];
+  const rows = (list, numbered) => liveItems(list).map((it, i) => `<div class="pw-row"><span>${numbered ? `${i + 1}. ` : ""}${it.size ? esc(it.size) + " " : ""}${esc(it.name)}</span><span class="pw-p">${priceText(it.price)}</span>${it.allergens.length ? `<span class="pw-a">A: ${algText(it.allergens)}</span>` : ""}</div>`).join("");
+  let body;
+  if (day.closed) body = '<p class="pw-empty">Zatvorené</p>';
+  else if (!liveItems(day.soups).length && !liveItems(day.mains).length) body = '<p class="pw-empty">Menu na tento deň ešte nie je zverejnené.</p>';
+  else body = `${liveItems(day.soups).length ? `<p class="pw-grp">Polievky</p>${rows(day.soups, false)}` : ""}${liveItems(day.mains).length ? `<p class="pw-grp">Hlavné jedlá</p>${rows(day.mains, true)}` : ""}`;
+  $("#prevWeb").innerHTML = `<div class="pw-day"><span>${DAY_NAMES[d]} ${dShort(dayDate(d))}</span></div>${body}
+    ${W().status !== "published" ? '<p class="pw-draft">Koncept: hostia toto menu uvidia až po zverejnení.</p>' : state.dirty ? '<p class="pw-draft">Na webe je stále posledná zverejnená verzia.</p>' : ""}`;
+}
+
+function renderFBControls() {
+  $("#fbDays").innerHTML = DAY_SHORT.map((s, i) => `<button type="button" data-fbday="${i}" aria-pressed="${i === state.fbDay}" aria-label="${DAY_NAMES[i]} ${dShort(dayDate(i))}">${s}</button>`).join("");
+  const day = W().days[state.fbDay];
+  const dishes = [...liveItems(day.soups), ...liveItems(day.mains), ...liveItems(W().week)];
+  if (state.fbDish && !dishes.some((x) => x.id === state.fbDish)) state.fbDish = "";
+  $("#fbDish").innerHTML = `<option value="">Celé menu na ${DAY_ACC[state.fbDay]}</option>` + dishes.map((x) => `<option value="${x.id}" ${x.id === state.fbDish ? "selected" : ""}>Len jedlo: ${esc(x.name)}</option>`).join("");
+}
+function itemLine(it, n, withAlg) {
+  return `${n ? n + ". " : ""}${it.size ? it.size + " " : ""}${it.name.trim()}${priceText(it.price) ? " " + priceText(it.price) : ""}${withAlg && it.allergens.length ? ` (A: ${algText(it.allergens)})` : ""}`;
+}
+function buildFB() {
+  const d = state.fbDay, day = W().days[d], date = dLong(dayDate(d));
+  const withAlg = $("#fbAlg").checked, withWeek = $("#fbWeek").checked;
+  const tail = [`${CONTACT.delivery} · ${CONTACT.phone} · doprava ${CONTACT.fee}`, "#Topoľčany #obedovémenu #AXA"];
+  if (state.fbDish) {
+    const f = findItem(state.fbDish);
+    if (f) return [`Tip na ${DAY_ACC[d]} ${date}:`, "", itemLine(f.item, 0, withAlg), "", ...tail].join("\n");
+  }
+  if (day.closed) return [`V ${DAY_ACC[d]} ${date} máme zatvorené.`, "", "#Topoľčany #AXA"].join("\n");
+  const soups = liveItems(day.soups), mains = liveItems(day.mains), week = liveItems(W().week);
+  if (!soups.length && !mains.length) return `Menu na ${DAY_ACC[d]} ${date} ešte nie je vyplnené.`;
+  const out = [`Obedové menu na ${DAY_ACC[d]} ${date}`, ""];
+  if (soups.length) out.push("Polievky", ...soups.map((x) => itemLine(x, 0, withAlg)), "");
+  if (mains.length) out.push("Hlavné jedlá", ...mains.map((x, i) => itemLine(x, i + 1, withAlg)), "");
+  if (withWeek && week.length) out.push("Celý týždeň", ...week.map((x) => itemLine(x, 0, false)), "");
+  return [...out, ...tail].join("\n");
+}
+function renderFB() { renderFBControls(); $("#fbText").value = buildFB(); }
+
+function sheetHTML() {
+  const w = W(), mon = fromKey(state.cur);
+  const row = (it, n) => `<div class="sh-r"><span class="n">${n ? n + "." : ""}</span><span class="g">${esc(it.size)}</span><span class="t">${esc(it.name)}${it.allergens.length ? `<em>${it.allergens.slice().sort((a, b) => a - b).join(",")}</em>` : ""}</span><span class="p">${priceText(it.price)}</span></div>`;
+  const days = w.days.map((day, i) => {
+    const s = liveItems(day.soups), m = liveItems(day.mains);
+    const body = day.closed || (!s.length && !m.length) ? '<p class="sh-closed">Zatvorené / bez menu</p>'
+      : `${s.length ? `<div class="sh-grp">Polievky</div>${s.map((x) => row(x, 0)).join("")}` : ""}${m.length ? `<div class="sh-grp">Hlavné jedlá</div>${m.map((x, k) => row(x, k + 1)).join("")}` : ""}`;
+    return `<section class="sh-day"><h3>${DAY_NAMES[i]} <span>${dShort(dayDate(i))}</span></h3>${body}</section>`;
+  }).join("");
+  const wk = liveItems(w.week);
+  return `<div class="sh" id="shInner">
+    <header class="sh-head"><div><div class="sh-brand">AXA</div><div class="sh-sub">Reštaurácia · Topoľčany</div></div>
+      <div class="sh-week"><strong>Obedové menu</strong><span>${weekRange(mon)}</span></div></header>
+    <div class="sh-days">${days}</div>
+    ${wk.length ? `<section class="sh-wk"><h3>Celý týždeň</h3>${wk.map((x) => row(x, 0)).join("")}</section>` : ""}
+    <footer class="sh-foot">
+      <p class="sh-legend"><strong>Alergény:</strong> ${ALLERGENS.map((a, i) => `${i + 1} ${a}`).join(", ")}.</p>
+      <div class="sh-contact"><span><strong>${CONTACT.phone}</strong></span><span>${CONTACT.delivery}, doprava ${CONTACT.fee}</span><span>${CONTACT.address}</span></div>
+    </footer>
+  </div>`;
+}
+const FS_MAX = 10.5, FS_MIN = 6.5, FS_STEP = 0.25;
+function fitSheet(sheet) {
+  // Shrink font until the content fits the A4 content box; returns {fs, fits}
+  const inner = sheet.firstElementChild;
+  const cs = getComputedStyle(sheet);
+  const avail = sheet.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (!avail) return null;
+  let fs = FS_MAX;
+  sheet.style.setProperty("--fs", fs + "pt");
+  while (inner.scrollHeight > avail && fs > FS_MIN) {
+    fs = Math.round((fs - FS_STEP) * 100) / 100;
+    sheet.style.setProperty("--fs", fs + "pt");
+  }
+  return { fs, fits: inner.scrollHeight <= avail };
+}
+function scaleSheet() {
+  const wrap = $("#sheetWrap"), sheet = $("#sheet");
+  if (!wrap.clientWidth) return;
+  sheet.style.transform = `scale(${wrap.clientWidth / sheet.offsetWidth})`;
+}
+function renderSheet() {
+  const html = sheetHTML(), sheet = $("#sheet"), printSheet = $("#sheetPrint");
+  sheet.innerHTML = html;
+  printSheet.innerHTML = html.replace('id="shInner"', "");
+  // Stretch content so the footer sits at the bottom
+  printSheet.firstElementChild.style.minHeight = "100%";
+  const r = fitSheet(sheet);
+  sheet.firstElementChild.style.minHeight = "100%";
+  scaleSheet();
+  if (!r) return;
+  printSheet.style.setProperty("--fs", r.fs + "pt");
+  const note = $("#fitNote");
+  note.className = "fit-note " + (r.fits ? "ok" : "warn");
+  note.innerHTML = r.fits
+    ? `<span class="ic" aria-hidden="true">check_circle</span><span>Zmestí sa na jednu stranu A4${r.fs < FS_MAX ? " (písmo sa automaticky zmenšilo)" : ""}.</span>`
+    : `<span class="ic" aria-hidden="true">error</span><span>Menu je príliš dlhé na jednu stranu A4. Skráťte názvy jedál alebo odstráňte niektoré položky.</span>`;
+  $("#sheetWrap").setAttribute("aria-label", `Náhľad A4 menu na vytlačenie, týždeň ${weekRange(fromKey(state.cur))}`);
+}
+function renderA4Controls() {
+  const w = W();
+  $("#pdfPublic").checked = w.pdfPublic;
+  $("#a4ModeRow").hidden = !w.own || !w.pdfPublic;
+  $$('input[name="a4mode"]').forEach((r) => { r.checked = r.value === w.a4Mode; });
+  $("#a4Drop").hidden = !!w.own;
+  const own = $("#a4Own");
+  own.hidden = !w.own;
+  own.innerHTML = w.own ? `<span class="oi-thumb" style="background-image:url(${w.own.url})" role="img" aria-label="Nahratý obrázok menu"></span>
+    <div><strong style="display:block;font-size:14px;word-break:break-all">${esc(w.own.name)}</strong><span class="mini-note">Nahraté vlastné A4 menu</span>
+    <div class="btn-row" style="margin-top:6px"><label class="btn sm" for="a4File">Nahradiť</label><button type="button" class="btn sm ghost danger" data-act="a4del"><span class="ic" aria-hidden="true">delete</span>Zmazať</button></div></div>` : "";
+}
+
+let derivedTimer = 0;
+function renderDerived() { renderTabs(); renderPreview(); renderFB(); renderSheet(); renderHeader(); }
+function scheduleDerived() { clearTimeout(derivedTimer); derivedTimer = setTimeout(renderDerived, 160); }
+function renderAll() { renderHeader(); renderTabs(); renderDay(); renderWeekSection(); renderPreview(); renderFB(); renderA4Controls(); renderSheet(); }
+
+function markDirty() { state.dirty = true; renderHeader(); scheduleDerived(); }
+function rerenderGroup(g) {
+  if (g === "week") renderWeekSection(); else renderDay();
+  scheduleDerived();
+}
+function focusRow(id, sel = ".f-name") {
+  const el = document.querySelector(`.row[data-id="${id}"] ${sel}`);
+  if (el) el.focus();
+}
+
+/* ---------- Toasts and confirm ---------- */
+function toast(msg, opts = {}) {
+  const el = document.createElement("div");
+  el.className = "toast" + (opts.bad ? " bad" : "");
+  el.innerHTML = `<span class="ic" aria-hidden="true">${opts.bad ? "error" : "check_circle"}</span><span class="msg"></span>`;
+  el.querySelector(".msg").textContent = msg;
+  if (opts.action) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<span class="ic" aria-hidden="true">undo</span>${esc(opts.action.label)}`;
+    b.addEventListener("click", () => { opts.action.fn(); el.remove(); });
+    el.append(b);
+  }
+  $("#toasts").append(el);
+  setTimeout(() => el.remove(), opts.ms || 4000);
+}
+function confirmBox({ title, text, ok = "Pokračovať", cancel = "Zrušiť" }) {
+  const dlg = $("#confirmDlg");
+  $("#cfTitle").textContent = title; $("#cfText").textContent = text;
+  $("#cfOk").textContent = ok; $("#cfCancel").textContent = cancel;
+  return new Promise((resolve) => {
+    const done = (v) => { dlg.close(); cleanup(); resolve(v); };
+    const onOk = () => done(true), onCancel = () => done(false), onClose = () => { cleanup(); resolve(false); };
+    const cleanup = () => { $("#cfOk").removeEventListener("click", onOk); $("#cfCancel").removeEventListener("click", onCancel); dlg.removeEventListener("cancel", onClose); };
+    $("#cfOk").addEventListener("click", onOk); $("#cfCancel").addEventListener("click", onCancel); dlg.addEventListener("cancel", onClose);
+    dlg.showModal(); $("#cfOk").focus();
+  });
+}
+
+/* ---------- Row actions ---------- */
+function addRow(g, afterIndex) {
+  const list = getList(g), it = mk("", "", "", [], null);
+  const at = afterIndex == null ? list.length : afterIndex + 1;
+  setList(g, [...list.slice(0, at), it, ...list.slice(at)]);
+  rerenderGroup(g); markDirty(); focusRow(it.id);
+}
+function moveRow(id, delta, focusSel) {
+  const f = findItem(id); if (!f) return;
+  const list = getList(f.g), to = f.i + delta;
+  if (to < 0 || to >= list.length) return;
+  const next = list.filter((x) => x.id !== id);
+  setList(f.g, [...next.slice(0, to), f.item, ...next.slice(to)]);
+  rerenderGroup(f.g); markDirty(); focusRow(id, focusSel);
+  const row = document.querySelector(`.row[data-id="${id}"]`); if (row) row.classList.add("flash");
+}
+function dupRow(id) {
+  const f = findItem(id); if (!f) return;
+  const copy = cloneItem(f.item), list = getList(f.g);
+  setList(f.g, [...list.slice(0, f.i + 1), copy, ...list.slice(f.i + 1)]);
+  rerenderGroup(f.g); markDirty(); focusRow(copy.id);
+  document.querySelector(`.row[data-id="${copy.id}"]`)?.classList.add("flash");
+  toast("Položka duplikovaná");
+}
+function delRow(id) {
+  const f = findItem(id); if (!f) return;
+  const list = getList(f.g);
+  setList(f.g, list.filter((x) => x.id !== id));
+  delete state.errors[id];
+  rerenderGroup(f.g); markDirty();
+  const neighbor = list[f.i + 1] || list[f.i - 1];
+  if (neighbor && neighbor.id !== id) focusRow(neighbor.id); else document.querySelector(`[data-act="add"][data-g="${f.g}"]`)?.focus();
+  const name = f.item.name.trim() || "Prázdna položka";
+  toast(`Zmazané: ${name}`, { ms: 7000, action: { label: "Vrátiť", fn: () => {
+    const cur = getList(f.g);
+    setList(f.g, [...cur.slice(0, f.i), f.item, ...cur.slice(f.i)]);
+    rerenderGroup(f.g); markDirty(); focusRow(f.item.id);
+  } } });
+}
+
+/* ---------- Row menu ---------- */
+let openMenu = null;
+function closeMenu(focusBtn) {
+  if (!openMenu) return;
+  const { menu, btn } = openMenu;
+  menu.hidden = true; btn.setAttribute("aria-expanded", "false");
+  openMenu = null;
+  if (focusBtn) btn.focus();
+}
+function toggleMenu(btn) {
+  const menu = btn.nextElementSibling;
+  if (openMenu && openMenu.menu === menu) { closeMenu(true); return; }
+  closeMenu(false);
+  menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+  const r = btn.getBoundingClientRect();
+  menu.classList.toggle("up", window.innerHeight - r.bottom < 260 && r.top > 260);
+  openMenu = { menu, btn };
+  menu.querySelector("button:not([disabled])")?.focus();
+}
+
+/* ---------- Allergen popover ---------- */
+let algTarget = null;
+const algPop = $("#algPop");
+$("#algGrid").innerHTML = ALLERGENS.map((a, i) => `<label class="chip"><input type="checkbox" value="${i + 1}"><span class="cn" aria-hidden="true">${i + 1}</span><span class="ct">${a}<span class="sr-only"> (${i + 1})</span></span></label>`).join("");
+function syncAlgPop(list) {
+  $$("#algGrid input").forEach((c) => { c.checked = list.includes(Number(c.value)); });
+  if (document.activeElement !== $("#algQuick")) $("#algQuick").value = algText(list);
+}
+function applyAlg(list) {
+  const clean = [...new Set(list)].filter((n) => n >= 1 && n <= 14).sort((a, b) => a - b);
+  patchItem(algTarget.id, { allergens: clean });
+  const btn = algTarget.btn;
+  btn.classList.toggle("none", !clean.length);
+  btn.querySelector("span[id^=alv]").innerHTML = clean.length ? `<span class="a-pre">A:</span> ${algText(clean)}` : "Pridať";
+  markDirty();
+  return clean;
+}
+function openAlg(btn) {
+  const id = btn.closest(".row").dataset.id, f = findItem(id);
+  if (algTarget && algTarget.btn === btn) { closeAlg(true); return; }
+  closeAlg(false); closeMenu(false);
+  algTarget = { id, btn };
+  $("#algFor").textContent = f.item.name || "nové jedlo";
+  syncAlgPop(f.item.allergens);
+  algPop.hidden = false; btn.setAttribute("aria-expanded", "true");
+  const mobile = window.matchMedia("(max-width: 720px)").matches;
+  $("#algBackdrop").hidden = !mobile;
+  if (!mobile) {
+    const r = btn.getBoundingClientRect(), ph = algPop.offsetHeight, pw = algPop.offsetWidth;
+    let top = r.bottom + 6; if (top + ph > window.innerHeight - 8 && r.top - ph - 6 > 8) top = r.top - ph - 6;
+    const left = Math.max(8, Math.min(r.right - pw, window.innerWidth - pw - 8));
+    algPop.style.top = top + window.scrollY + "px"; algPop.style.left = left + window.scrollX + "px";
+  }
+  $("#algQuick").focus();
+}
+function closeAlg(focusBack) {
+  if (!algTarget) return;
+  const btn = algTarget.btn;
+  algPop.hidden = true; $("#algBackdrop").hidden = true;
+  btn.setAttribute("aria-expanded", "false");
+  algTarget = null;
+  if (focusBack && document.body.contains(btn)) btn.focus();
+}
+$("#algGrid").addEventListener("change", () => {
+  const list = $$("#algGrid input").filter((c) => c.checked).map((c) => Number(c.value));
+  syncAlgPop(applyAlg(list));
+});
+$("#algQuick").addEventListener("input", (e) => {
+  const list = (e.target.value.match(/\d+/g) || []).map(Number).filter((n) => n >= 1 && n <= 14);
+  syncAlgPop(applyAlg(list));
+});
+$("#algQuick").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); closeAlg(true); } });
+$("#algClear").addEventListener("click", () => { syncAlgPop(applyAlg([])); $("#algQuick").value = ""; $("#algQuick").focus(); });
+$("#algDone").addEventListener("click", () => closeAlg(true));
+$("#algBackdrop").addEventListener("click", () => closeAlg(true));
+algPop.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeAlg(true); } });
+
+/* ---------- Photo picker ---------- */
+let photoTarget = null;
+const photoDlg = $("#photoDlg");
+function suggestPhotos(name) {
+  const n = norm(name);
+  if (!n.trim()) return [];
+  const all = [...state.customPhotos, ...PHOTOS];
+  return all.map((p) => ({ p, score: (p.kw || norm(p.name).split(/\s+/)).filter((k) => k.length > 2 && n.includes(k)).length }))
+    .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.p);
+}
+const tileHTML = (p, sel) => `<button type="button" class="ph-tile" data-photo="${p.id}" aria-pressed="${p.id === sel}"><span class="thumb" style="${thumbStyle(p.id)}"></span><span class="ph-name">${esc(p.name)}</span></button>`;
+function renderPhotoDlg() {
+  const f = findItem(photoTarget); if (!f) return;
+  const q = norm($("#phSearch").value.trim()), sel = f.item.photo;
+  const sug = suggestPhotos(f.item.name);
+  $("#phSuggestWrap").hidden = !!q || !sug.length;
+  $("#phSugTitle").textContent = `Návrhy pre „${f.item.name}“`;
+  $("#phSuggest").innerHTML = sug.map((p) => tileHTML(p, sel)).join("");
+  const all = [...state.customPhotos, ...PHOTOS].filter((p) => !q || norm(p.name).includes(q) || (p.kw || []).some((k) => k.includes(q) || q.includes(k)));
+  $("#phAllTitle").textContent = q ? `Výsledky (${all.length})` : "Celá knižnica";
+  $("#phAll").innerHTML = all.length ? all.map((p) => tileHTML(p, sel)).join("") : '<p class="ph-none">Nič sa nenašlo. Skúste iné slovo alebo nahrajte novú fotku.</p>';
+  $("#phRemove").hidden = !sel;
+}
+function openPhoto(btn) {
+  photoTarget = btn.closest(".row").dataset.id;
+  const f = findItem(photoTarget);
+  $("#phFor").textContent = f.item.name || "Nové jedlo bez názvu";
+  $("#phSearch").value = "";
+  renderPhotoDlg();
+  photoDlg.showModal();
+  $("#phSearch").focus();
+}
+function setPhoto(photoId) {
+  const id = photoTarget;
+  patchItem(id, { photo: photoId });
+  photoDlg.close();
+  const f = findItem(id);
+  rerenderGroup(f.g); markDirty();
+  focusRow(id, ".ph-btn");
+  toast(photoId ? "Fotka priradená" : "Fotka odstránená");
+}
+photoDlg.addEventListener("click", (e) => {
+  if (e.target === photoDlg || e.target.closest("[data-close]")) { photoDlg.close(); return; }
+  const t = e.target.closest("[data-photo]"); if (t) setPhoto(t.dataset.photo);
+});
+photoDlg.addEventListener("close", () => { if (photoTarget) { focusRow(photoTarget, ".ph-btn"); photoTarget = null; } });
+$("#phSearch").addEventListener("input", renderPhotoDlg);
+$("#phRemove").addEventListener("click", () => setPhoto(null));
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) { reject(new Error("type")); return; }
+    const r = new FileReader();
+    r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("read"));
+    r.readAsDataURL(file);
+  });
+}
+async function addCustomPhoto(file) {
+  const url = await readImage(file);
+  const p = { id: "u" + (++seq), name: file.name.replace(/\.[^.]+$/, ""), url };
+  state.customPhotos = [p, ...state.customPhotos];
+  return p;
+}
+$("#phUpload").addEventListener("change", async (e) => {
+  try { const p = await addCustomPhoto(e.target.files[0]); setPhoto(p.id); }
+  catch { toast("Tento súbor nie je obrázok. Vyberte JPG alebo PNG.", { bad: true }); }
+  e.target.value = "";
+});
+
+/* ---------- Drag and drop (desktop) ---------- */
+let drag = null;
+document.addEventListener("pointerdown", (e) => { const h = e.target.closest(".handle"); if (h) h.closest(".row").draggable = true; });
+document.addEventListener("dragstart", (e) => {
+  const row = e.target.closest?.(".row"); if (!row || !row.draggable) return;
+  drag = { id: row.dataset.id, g: row.dataset.g };
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", drag.id);
+  requestAnimationFrame(() => row.classList.add("dragging"));
+});
+document.addEventListener("dragover", (e) => {
+  if (!drag) return;
+  const row = e.target.closest(".row");
+  $$(".drop-before, .drop-after").forEach((r) => r.classList.remove("drop-before", "drop-after"));
+  if (!row || row.dataset.g !== drag.g || row.dataset.id === drag.id) return;
+  e.preventDefault();
+  const r = row.getBoundingClientRect();
+  row.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after");
+});
+document.addEventListener("drop", (e) => {
+  if (!drag) return;
+  const row = e.target.closest(".row");
+  if (row && row.dataset.g === drag.g && row.dataset.id !== drag.id) {
+    e.preventDefault();
+    const after = row.classList.contains("drop-after");
+    const list = getList(drag.g), item = list.find((x) => x.id === drag.id);
+    const rest = list.filter((x) => x.id !== drag.id);
+    const at = rest.findIndex((x) => x.id === row.dataset.id) + (after ? 1 : 0);
+    setList(drag.g, [...rest.slice(0, at), item, ...rest.slice(at)]);
+    const g = drag.g, id = drag.id; drag = null;
+    rerenderGroup(g); markDirty();
+    document.querySelector(`.row[data-id="${id}"]`)?.classList.add("flash");
+  }
+});
+document.addEventListener("dragend", () => {
+  drag = null;
+  $$(".row").forEach((r) => { r.draggable = false; r.classList.remove("dragging", "drop-before", "drop-after"); });
+});
+
+/* ---------- Delegated events ---------- */
+document.addEventListener("input", (e) => {
+  const inp = e.target.closest(".row .in"); if (!inp) return;
+  const id = inp.closest(".row").dataset.id;
+  patchItem(id, { [inp.dataset.f]: inp.value });
+  if (state.errors[id]) setErrors(id, validate(findItem(id).item, false));
+  markDirty();
+});
+document.addEventListener("focusout", (e) => {
+  const inp = e.target.closest?.(".row .in"); if (!inp) return;
+  const id = inp.closest(".row").dataset.id, f = findItem(id); if (!f) return;
+  if (inp.dataset.f === "price") {
+    const n = parsePrice(inp.value);
+    if (n !== null && !Number.isNaN(n) && n >= 0) { const v = n.toFixed(2).replace(".", ","); inp.value = v; patchItem(id, { price: v }); }
+  }
+  // Validate the row as soon as a field is left (non-strict: empty rows stay quiet)
+  setErrors(id, validate(findItem(id).item, false));
+});
+document.addEventListener("keydown", (e) => {
+  const inp = e.target.closest?.(".row .in");
+  if (inp && e.key === "Enter") {
+    e.preventDefault();
+    const row = inp.closest(".row"), id = row.dataset.id, f = findItem(id);
+    if (inp.dataset.f === "name") { row.querySelector(".f-size").focus(); return; }
+    if (inp.dataset.f === "size") { row.querySelector(".f-price").focus(); return; }
+    const list = getList(f.g);
+    if (f.i === list.length - 1) addRow(f.g, f.i); else focusRow(list[f.i + 1].id);
+    return;
+  }
+  if ((inp || e.target.closest?.(".handle")) && (e.key === "ArrowUp" || e.key === "ArrowDown") && (e.altKey || e.target.closest(".handle"))) {
+    e.preventDefault();
+    const id = e.target.closest(".row").dataset.id;
+    moveRow(id, e.key === "ArrowUp" ? -1 : 1, inp ? `[data-f="${inp.dataset.f}"]` : ".handle");
+    return;
+  }
+  if (openMenu && openMenu.menu.contains(e.target)) {
+    const items = $$("button:not([disabled])", openMenu.menu), i = items.indexOf(e.target);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+    if (e.key === "Tab") closeMenu(false);
+    return;
+  }
+  const tab = e.target.closest?.(".daytab");
+  if (tab) {
+    const i = Number(tab.dataset.day);
+    const to = { ArrowRight: (i + 1) % 5, ArrowLeft: (i + 4) % 5, Home: 0, End: 4 }[e.key];
+    if (to !== undefined) { e.preventDefault(); selectDay(to, true); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+  if (e.key === "Escape" && algTarget) closeAlg(true);
+});
+document.addEventListener("click", (e) => {
+  if (openMenu && !openMenu.menu.contains(e.target) && !openMenu.btn.contains(e.target)) closeMenu(false);
+  if (algTarget && !algPop.contains(e.target) && !algTarget.btn.contains(e.target)) closeAlg(false);
+  const t = e.target.closest("[data-act]");
+  const tab = e.target.closest(".daytab");
+  if (tab) { selectDay(Number(tab.dataset.day), false); return; }
+  const fbd = e.target.closest("[data-fbday]");
+  if (fbd) { state.fbDay = Number(fbd.dataset.fbday); state.fbDish = ""; renderFB(); $(`[data-fbday="${state.fbDay}"]`).focus(); return; }
+  const nav = e.target.closest("[data-view]");
+  if (nav) { showView(nav.dataset.view); return; }
+  if (!t) return;
+  const act = t.dataset.act, row = t.closest(".row"), id = row?.dataset.id;
+  switch (act) {
+    case "add": addRow(t.dataset.g); break;
+    case "more": toggleMenu(t); break;
+    case "up": closeMenu(false); moveRow(id, -1); break;
+    case "down": closeMenu(false); moveRow(id, 1); break;
+    case "dup": closeMenu(false); dupRow(id); break;
+    case "del": closeMenu(false); delRow(id); break;
+    case "alg": openAlg(t); break;
+    case "photo": openPhoto(t); break;
+    case "copyPrevDay": copyPrevDay(); break;
+    case "print": doPrint(); break;
+    case "a4del": deleteOwnA4(); break;
+    case "logout": toast("V ukážke sa neodhlasuje. V aplikácii vás to vráti na prihlásenie."); break;
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.matches('[data-act="closed"]')) {
+    setDay(state.day, { closed: e.target.checked });
+    renderDay(); markDirty();
+    $('[data-act="closed"]').focus();
+  }
+});
+
+/* ---------- Days, weeks, copy ---------- */
+function selectDay(i, focus) {
+  closeAlg(false); closeMenu(false);
+  state.day = i;
+  renderTabs(); renderDay(); renderPreview();
+  if (focus) $(`#tab-${i}`).focus();
+}
+async function copyPrevDay() {
+  const d = state.day; if (d === 0) return;
+  const src = W().days[d - 1], cur = W().days[d];
+  if (!src.soups.length && !src.mains.length) { toast(`${DAY_NAMES[d - 1]} je prázdny, nie je čo kopírovať.`, { bad: true }); return; }
+  if (cur.soups.length || cur.mains.length) {
+    const ok = await confirmBox({ title: `Prepísať ${DAY_ACC[d]}?`, text: `${DAY_NAMES[d]} už má položky. Nahradia sa menu z dňa ${DAY_NAMES[d - 1].toLowerCase()}.`, ok: "Prepísať" });
+    if (!ok) return;
+  }
+  setDay(d, { soups: src.soups.map(cloneItem), mains: src.mains.map(cloneItem), sample: src.sample });
+  renderDay(); markDirty();
+  toast(`Skopírované z dňa ${DAY_NAMES[d - 1].toLowerCase()}. Upravte, čo sa mení.`);
+}
+function goWeek(delta) {
+  closeAlg(false); closeMenu(false);
+  state.cur = delta === 0 ? state.thisWeek : keyOf(addDays(fromKey(state.cur), 7 * delta));
+  state.errors = {};
+  renderAll();
+}
+const weekHasItems = (w) => w.week.length || w.days.some((d) => d.soups.length || d.mains.length);
+async function copyLastWeek() {
+  const prevKey = keyOf(addDays(fromKey(state.cur), -7)), prev = state.weeks[prevKey];
+  if (!prev || !weekHasItems(prev)) { toast("Minulý týždeň je prázdny, nie je čo kopírovať.", { bad: true }); return; }
+  if (weekHasItems(W())) {
+    const ok = await confirmBox({ title: "Prepísať tento týždeň?", text: `Všetky dni aj stála ponuka sa nahradia menu z týždňa ${weekRange(fromKey(prevKey))}. Pred uložením to môžete ešte upraviť.`, ok: "Prepísať" });
+    if (!ok) return;
+  }
+  setWeek({ days: prev.days.map((d) => ({ ...d, soups: d.soups.map(cloneItem), mains: d.mains.map(cloneItem) })), week: prev.week.map(cloneItem), status: "draft" });
+  state.errors = {};
+  renderAll(); markDirty();
+  toast("Minulý týždeň skopírovaný. Skontrolujte ceny a dni.");
+}
+
+/* ---------- Save / publish ---------- */
+function dropBlankRows() {
+  groupKeys().forEach((g) => { const l = getList(g); if (l.some(isBlank)) setList(g, l.filter((x) => !isBlank(x))); });
+}
+function save(quiet) {
+  dropBlankRows();
+  const bad = validateAll();
+  setWeek({ savedAt: new Date(NOW.getTime() + (Date.now() - LOAD_T)) });
+  state.dirty = false;
+  renderAll();
+  if (!quiet) toast(bad.length ? `Uložené. Pred zverejnením treba opraviť ${bad.length} ${bad.length === 1 ? "položku" : bad.length < 5 ? "položky" : "položiek"}.` : "Uložené", { bad: !!bad.length });
+  return bad;
+}
+async function publish() {
+  const bad = save(true);
+  if (bad.length) {
+    const first = bad[0], p = parseG(first.g);
+    if (p.scope === "day" && p.d !== state.day) selectDay(p.d, false);
+    toast(`Pred zverejnením opravte ${bad.length} ${bad.length === 1 ? "chybu" : bad.length < 5 ? "chyby" : "chýb"}.`, { bad: true, ms: 6000 });
+    const inv = document.querySelector(`.row[data-id="${first.id}"] [aria-invalid="true"]`);
+    if (inv) { inv.scrollIntoView({ block: "center" }); inv.focus(); }
+    return;
+  }
+  const empty = W().days.map((d, i) => (!d.closed && !d.soups.length && !d.mains.length) ? DAY_NAMES[i] : null).filter(Boolean);
+  if (empty.length) {
+    const ok = await confirmBox({ title: "Niektoré dni sú prázdne", text: `${empty.join(", ")}: bez menu. Na webe sa zobrazí „Menu ešte nie je zverejnené“. Zverejniť aj tak?`, ok: "Zverejniť", cancel: "Späť na úpravy" });
+    if (!ok) return;
+  }
+  setWeek({ status: "published" });
+  renderAll();
+  toast("Menu je zverejnené na webe");
+}
+const LOAD_T = Date.now();
+
+/* ---------- A4 print and own image ---------- */
+function doPrint() {
+  renderSheet();
+  if (!$("#fitNote").classList.contains("ok")) toast("Menu sa nezmestí na jednu stranu. Vytlačí sa len to, čo sa zmestí.", { bad: true, ms: 6000 });
+  window.print();
+}
+async function setOwnA4(file) {
+  try {
+    const url = await readImage(file);
+    setWeek({ own: { name: file.name, url }, a4Mode: "own" });
+    renderA4Controls(); markDirty();
+    toast("Vlastný obrázok menu nahratý");
+  } catch { toast("Tento súbor nie je obrázok. Vyberte JPG alebo PNG.", { bad: true }); }
+}
+function deleteOwnA4() {
+  const prev = W().own, mode = W().a4Mode;
+  setWeek({ own: null, a4Mode: "generated" });
+  renderA4Controls(); markDirty();
+  $("#a4File").focus();
+  toast("Obrázok zmazaný", { ms: 7000, action: { label: "Vrátiť", fn: () => { setWeek({ own: prev, a4Mode: mode }); renderA4Controls(); markDirty(); } } });
+}
+$("#a4File").addEventListener("change", (e) => { if (e.target.files[0]) setOwnA4(e.target.files[0]); e.target.value = ""; });
+const drop = $("#a4Drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { if (drag) return; e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => { if (drag) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setOwnA4(f); });
+$("#pdfPublic").addEventListener("change", (e) => { setWeek({ pdfPublic: e.target.checked }); renderA4Controls(); markDirty(); });
+$$('input[name="a4mode"]').forEach((r) => r.addEventListener("change", () => { setWeek({ a4Mode: r.value }); markDirty(); }));
+
+/* ---------- FB helper ---------- */
+$("#fbDish").addEventListener("change", (e) => { state.fbDish = e.target.value; $("#fbText").value = buildFB(); });
+$("#fbAlg").addEventListener("change", () => { $("#fbText").value = buildFB(); });
+$("#fbWeek").addEventListener("change", () => { $("#fbText").value = buildFB(); });
+$("#fbCopy").addEventListener("click", async () => {
+  const ta = $("#fbText");
+  try { await navigator.clipboard.writeText(ta.value); }
+  catch { ta.select(); document.execCommand("copy"); }
+  toast("Text skopírovaný. Vložte ho do príspevku na Facebooku.");
+});
+function wrapText(ctx, text, maxW) {
+  const words = text.split(" "), lines = [];
+  let line = "";
+  words.forEach((w) => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+  if (line) lines.push(line);
+  return lines;
+}
+$("#fbImg").addEventListener("click", () => {
+  // Draw a simple 1080x1350 menu card from the current day (or chosen dish)
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+  const ctx = c.getContext("2d"), d = state.fbDay, day = W().days[d];
+  ctx.fillStyle = "#F3F4F6"; ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillStyle = "#0B6B5D"; ctx.fillRect(0, 0, 1080, 230);
+  ctx.fillStyle = "#FDFDFD"; ctx.font = "700 76px Geist, sans-serif"; ctx.fillText("AXA", 72, 120);
+  ctx.font = "500 38px Geist, sans-serif"; ctx.fillText(`Obedové menu · ${DAY_NAMES[d]} ${dLong(dayDate(d))}`, 72, 182);
+  let y = 310;
+  const items = state.fbDish ? [findItem(state.fbDish)?.item].filter(Boolean) : [...liveItems(day.soups), ...liveItems(day.mains)];
+  ctx.fillStyle = "#15181C";
+  if (day.closed && !state.fbDish) { ctx.font = "600 52px Geist, sans-serif"; ctx.fillText("Zatvorené", 72, y); }
+  items.forEach((it) => {
+    if (y > 1180) return;
+    ctx.font = "500 36px Geist, sans-serif";
+    const lines = wrapText(ctx, `${it.size ? it.size + " " : ""}${it.name}`, 760);
+    lines.slice(0, 2).forEach((l, k) => { ctx.fillStyle = "#15181C"; ctx.fillText(l, 72, y + k * 44); });
+    ctx.font = "600 36px 'Geist Mono', monospace"; ctx.textAlign = "right"; ctx.fillText(priceText(it.price), 1008, y); ctx.textAlign = "left";
+    y += Math.min(lines.length, 2) * 44 + 26;
+  });
+  ctx.fillStyle = "#545B66"; ctx.font = "500 32px Geist, sans-serif";
+  ctx.fillText(`${CONTACT.delivery} · ${CONTACT.phone} · doprava ${CONTACT.fee}`, 72, 1290);
+  const a = document.createElement("a");
+  a.download = `axa-menu-${keyOf(dayDate(d))}.png`; a.href = c.toDataURL("image/png"); a.click();
+  toast("Fotka menu stiahnutá");
+});
+
+/* ---------- Views and nav ---------- */
+function showView(v) {
+  $$("[data-screen]").forEach((s) => { s.hidden = s.dataset.screen !== v; });
+  $$(".nav [data-view]").forEach((b) => { if (b.dataset.view === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $("#topbar").classList.remove("open"); $("#navToggle").setAttribute("aria-expanded", "false");
+  if (v === "menu") { renderSheet(); }
+  if (v === "photos") renderLibrary();
+  $("#main").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+$("#navToggle").addEventListener("click", () => {
+  const open = $("#topbar").classList.toggle("open");
+  $("#navToggle").setAttribute("aria-expanded", String(open));
+  $("#navToggle").setAttribute("aria-label", open ? "Zavrieť menu" : "Otvoriť menu");
+});
+function renderLibrary() {
+  $("#libGrid").innerHTML = [...state.customPhotos, ...PHOTOS].map((p) => `<figure><span class="thumb" style="${thumbStyle(p.id)}" role="img" aria-label="${esc(p.name)}"></span><figcaption>${esc(p.name)}</figcaption></figure>`).join("");
+}
+$("#libUpload").addEventListener("change", async (e) => {
+  const files = [...e.target.files];
+  for (const f of files) { try { await addCustomPhoto(f); } catch { toast(`${f.name} nie je obrázok.`, { bad: true }); } }
+  renderLibrary(); e.target.value = "";
+  if (files.length) toast(`Nahraté: ${files.length}`);
+});
+$("#hours").innerHTML = ["Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota", "Nedeľa"].map((d, i) => `<div class="hours-row"><span>${d}</span>
+  <label class="sr-only" for="h-o-${i}">${d} od</label><input id="h-o-${i}" class="in mono" value="${i === 6 ? "zatvorené" : "7:30"}" disabled>
+  <label class="sr-only" for="h-c-${i}">${d} do</label><input id="h-c-${i}" class="in mono" value="${i === 6 ? "" : "15:00"}" disabled></div>`).join("");
+
+/* ---------- Header buttons and lifecycle ---------- */
+$("#wkPrev").addEventListener("click", () => goWeek(-1));
+$("#wkNext").addEventListener("click", () => goWeek(1));
+$("#wkToday").addEventListener("click", () => goWeek(0));
+$("#copyWeek").addEventListener("click", copyLastWeek);
+$("#saveBtn").addEventListener("click", () => save(false));
+$("#publishBtn").addEventListener("click", publish);
+window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+new IntersectionObserver(([en]) => $("#edHead").classList.toggle("stuck", !en.isIntersecting), { rootMargin: "-1px 0px 0px 0px" }).observe($("#topbar"));
+new ResizeObserver(scaleSheet).observe($("#sheetWrap"));
+window.addEventListener("beforeprint", renderSheet);
+
+renderAll();
+if (document.fonts) document.fonts.ready.then(renderSheet);
+</script>
+</body>
+</html>
